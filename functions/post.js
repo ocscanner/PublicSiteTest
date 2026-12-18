@@ -2,7 +2,7 @@
 // Puts the story's own headline, excerpt and image into the page before it's sent,
 // so links shared on X, iMessage or Discord show that story instead of the generic card.
 // Command Center stories are checked first, then the Markdown files in /posts.
-import { apiOriginFor, cmsStory, SITE } from '../lib/cms.js';
+import { apiOriginFor, cmsStory, CMS, SITE } from '../lib/cms.js';
 
 function parseFM(text) {
   const m = String(text).match(/^﻿?---\s*\r?\n([\s\S]*?)\r?\n---\s*\r?\n?([\s\S]*)$/);
@@ -30,11 +30,19 @@ class SetText {
   element(el) { el.setInnerContent(this.value); }
 }
 
+// Only the explicitly selected Pages preview may emit its own canonical.
+function canonicalOrigin(requestUrl, env, api) {
+  const request = new URL(requestUrl);
+  if (api === CMS.staging && request.protocol === 'https:' && !request.port &&
+      /^[a-z0-9-]+\.ocscanner-media\.pages\.dev$/.test(request.hostname) &&
+      env.CMS_STAGING_CANONICAL_ORIGIN === request.origin) return request.origin;
+  return SITE;
+}
+
 export async function onRequestGet(context) {
   const { request, env, next } = context;
   const page = await next();                                   // the normal post.html
   const slug = new URL(request.url).searchParams.get('p') || '';
-  if (!/^[A-Za-z0-9._-]{1,120}$/.test(slug) || slug.startsWith('_')) return page;
 
   let title, desc, image;
   const api = apiOriginFor(request.url, env);
@@ -45,6 +53,7 @@ export async function onRequestGet(context) {
     desc = cc.seoDescription || cc.excerpt || 'OC Scanner news report.';
     image = cc.image || `${SITE}/og-image.png`;
   } else {
+    if (!/^[A-Za-z0-9._-]{1,120}$/.test(slug) || slug.startsWith('_')) return page;
     let story;
     try {
       const res = await env.ASSETS.fetch(new Request(`${new URL(request.url).origin}/posts/${slug}.md`));
@@ -57,12 +66,13 @@ export async function onRequestGet(context) {
     desc = m.excerpt || firstPara(story.body) || 'OC Scanner news report.';
     image = m.image ? (/^https?:/i.test(m.image) ? m.image : `${SITE}/${m.image.replace(/^\//, '')}`) : `${SITE}/og-image.png`;
   }
-  const url = `${SITE}/post?p=${encodeURIComponent(slug)}`;
+  const origin = cc ? canonicalOrigin(request.url, env, api) : SITE;
+  const url = `${origin}/post?p=${encodeURIComponent(slug)}`;
   // Optional update tag (?v=…): kept in og:url so X treats an updated story's link as new and re-reads the card.
   const v = (new URL(request.url).searchParams.get('v') || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 24);
   const shareUrl = v ? `${url}&v=${v}` : url;
 
-  return new HTMLRewriter()
+  const rewrite = new HTMLRewriter()
     .on('title', new SetText(`${title} — OC Scanner`))
     .on('meta[name="description"]', new SetAttr('content', desc))
     .on('link[rel="canonical"]', new SetAttr('href', url))
@@ -73,6 +83,11 @@ export async function onRequestGet(context) {
     .on('meta[property="og:image"]', new SetAttr('content', image))
     .on('meta[name="twitter:title"]', new SetAttr('content', title))
     .on('meta[name="twitter:description"]', new SetAttr('content', desc))
-    .on('meta[name="twitter:image"]', new SetAttr('content', image))
-    .transform(page);
+    .on('meta[name="twitter:image"]', new SetAttr('content', image));
+  if (cc?.publicationProof) {
+    rewrite.on('head', { element(el) {
+      el.append(`<meta name="ocs-publication-proof" content="${cc.publicationProof}">`, { html: true });
+    } });
+  }
+  return rewrite.transform(page);
 }
