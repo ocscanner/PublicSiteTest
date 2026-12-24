@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script>(function(){try{var t=localStorage.getItem('theme');if(!t)t=(window.matchMedia&&window.matchMedia('(prefers-color-scheme:dark)').matches)?'dark':'light';document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Special Liveries in SoCal — OC Scanner</title>
+<meta name="description" content="Special-livery airliners (tributes, state flags, movie tie-ins, heritage schemes) parked at and heading into LAX, SNA, LGB, BUR, ONT, SAN and PSP. Updated every morning and afternoon." />
+<meta name="theme-color" content="#E9ECEC" />
+
+<!-- EDIT-DOMAIN: set your canonical URL once you have your domain -->
+<link rel="canonical" href="https://ocscanner.media/liveries" />
+
+<!-- Open Graph (Facebook, IG, Discord, etc.) -->
+<meta property="og:site_name" content="OC Scanner" />
+<meta property="og:title" content="Special Liveries in SoCal — OC Scanner" />
+<meta property="og:description" content="Painted jets at SoCal airports today: what&#39;s parked, what&#39;s heading in. Updated at 6 AM and 3 PM." />
+<meta property="og:type" content="website" />
+<!-- EDIT-DOMAIN: og:url and og:image must be ABSOLUTE urls on your live domain -->
+<meta property="og:url" content="https://ocscanner.media/liveries" />
+<meta property="og:image" content="https://ocscanner.media/og-image.png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+
+<!-- Twitter / X Card -->
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="Special Liveries in SoCal — OC Scanner" />
+<meta name="twitter:description" content="Painted jets at SoCal airports today: what&#39;s parked, what&#39;s heading in. Updated at 6 AM and 3 PM." />
+<!-- EDIT-LINK: your X handle -->
+<meta name="twitter:site" content="@OC_Scanner" />
+<!-- EDIT-DOMAIN -->
+<meta name="twitter:image" content="https://ocscanner.media/og-image.png" />
+
+<!-- Structured data: helps search/social treat OC Scanner as a news organization -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "NewsMediaOrganization",
+  "name": "OC Scanner",
+  "alternateName": "@OC_Scanner",
+  "description": "Independent monitoring of public safety, national security, intel, and geopolitical events across Orange County, Southern California, and beyond.",
+  "url": "https://ocscanner.media/",
+  "email": "news@ocscanner.media",
+  "areaServed": "Orange County, California",
+  "sameAs": [
+    "https://x.com/OC_Scanner",
+    "https://instagram.com/OC_Scanner",
+    "https://www.facebook.com/ocscanner"
+  ]
+}
+</script>
+
+<!-- Inline SVG favicon (red broadcast mark) -->
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23E9ECEC'/%3E%3Cg fill='none' stroke='%23D02418' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M10 11a8 8 0 000 10M22 11a8 8 0 010 10M7 8a13 13 0 000 16M25 8a13 13 0 010 16'/%3E%3C/g%3E%3Ccircle cx='16' cy='16' r='2.5' fill='%23D02418'/%3E%3C/svg%3E" />
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600;6..72,700&family=Libre+Franklin:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="styles.css?v=17" />
+<style>
+  /* Special Liveries page */
+  .lv-edition{ display:flex; align-items:center; gap:12px; flex-wrap:wrap; padding:14px 18px; border:1px solid var(--hairline); border-radius:11px; background:var(--card); margin-bottom:22px; }
+  .lv-ed-chip{ font-family:var(--mono); font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:#fff; background:var(--alert); padding:4px 10px; border-radius:11px; white-space:nowrap; }
+  .lv-ed-chip.stale{ background:var(--slate); }
+  .lv-ed-text{ font-family:var(--mono); font-size:12.5px; color:var(--slate); }
+  .lv-ed-text b{ color:var(--ink); font-weight:600; }
+  .lv-filter{ margin-bottom:34px; }
+  .lv-filter .state-tabs button{ min-height:36px; padding:6px 13px; }
+  .lv-filter .state-tabs button .n{ color:var(--alert); margin-left:5px; }
+  .lv-filter .state-tabs button.on .n{ color:#fff; }
+  :root[data-theme="dark"] .lv-filter .state-tabs button.on{ color:var(--paper); }
+  :root[data-theme="dark"] .lv-filter .state-tabs button.on .n{ color:var(--paper); }
+  .lv-sec{ margin-bottom:42px; }
+  .lv-sub{ font-family:var(--mono); font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--slate-dim); }
+  .lv-grid{ display:grid; grid-template-columns:repeat(auto-fill, minmax(260px, 1fr)); gap:16px; }
+  .lv-card{ border:1px solid var(--hairline); border-radius:12px; background:var(--card); overflow:hidden; display:flex; flex-direction:column; }
+  .lv-photo{ aspect-ratio:16 / 10; background:var(--card-2); display:flex; align-items:center; justify-content:center; font-family:var(--mono); font-size:11px; color:var(--slate-dim); overflow:hidden; }
+  .lv-photo img{ width:100%; height:100%; object-fit:cover; display:block; }
+  .lv-credit{ font-family:var(--mono); font-size:10.5px; color:var(--slate-dim); padding:6px 14px 0; }
+  .lv-credit a{ color:inherit; }
+  .lv-body{ padding:10px 14px 14px; display:flex; flex-direction:column; gap:7px; flex:1; }
+  .lv-when{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .lv-apt{ font-family:var(--mono); font-size:11px; font-weight:700; letter-spacing:.08em; padding:3px 8px; border-radius:6px; background:var(--ink); color:var(--paper); }
+  .lv-time{ font-family:var(--mono); font-size:11.5px; color:var(--slate); }
+  .lv-name{ font-family:var(--display); font-weight:700; font-size:20px; line-height:1.2; letter-spacing:-.01em; }
+  .lv-meta{ font-family:var(--body); font-size:13.5px; color:var(--slate); }
+  .lv-meta b{ color:var(--ink); font-weight:600; font-family:var(--mono); font-size:12.5px; }
+  .lv-tags{ display:flex; gap:6px; flex-wrap:wrap; }
+  .lv-tag{ font-family:var(--mono); font-size:10px; letter-spacing:.06em; text-transform:uppercase; padding:2px 7px; border-radius:10px; border:1px solid var(--hairline); color:var(--slate); }
+  .lv-tag.warn{ color:#8A5D00; border-color:#E8C77A; background:#FBF2DD; }
+  :root[data-theme="dark"] .lv-tag.warn{ color:#F2C66B; border-color:rgba(242,198,107,.4); background:rgba(242,198,107,.1); }
+  .lv-links{ display:flex; gap:14px; flex-wrap:wrap; margin-top:auto; padding-top:4px; font-family:var(--mono); font-size:12px; }
+  .lv-links a{ color:var(--slate); text-decoration:underline; text-underline-offset:3px; }
+  .lv-links a.fd{ color:var(--alert); font-weight:700; }
+  .lv-empty{ grid-column:1 / -1; border:1px dashed var(--hairline); border-radius:12px; padding:22px; font-family:var(--body); color:var(--slate); background:var(--card); }
+  .lv-empty b{ color:var(--ink); }
+  .lv-table-wrap{ overflow-x:auto; border:1px solid var(--hairline); border-radius:12px; background:var(--card); }
+  .lv-table{ width:100%; border-collapse:collapse; font-size:14px; min-width:560px; }
+  .lv-table th{ text-align:left; font-family:var(--mono); font-size:10.5px; letter-spacing:.1em; text-transform:uppercase; color:var(--slate-dim); font-weight:500; padding:11px 14px; border-bottom:1px solid var(--hairline); }
+  .lv-table td{ padding:11px 14px; border-bottom:1px solid var(--hairline-2); vertical-align:top; color:var(--slate); }
+  .lv-table tr:last-child td{ border-bottom:0; }
+  .lv-table td.t{ font-family:var(--mono); font-size:12.5px; color:var(--ink); white-space:nowrap; }
+  .lv-table td.a{ font-family:var(--mono); font-weight:700; color:var(--ink); }
+  .lv-table .nm{ font-family:var(--display); font-weight:700; font-size:16px; color:var(--ink); }
+  .lv-table .rg{ font-family:var(--mono); font-size:11.5px; }
+  #liveries .space-note a{ color:inherit; }
+  .lv-fd{ background:#000; border-color:#26231F; }
+  .lv-fd .partner-desc{ color:#C9C5BE; }
+  .lv-fd .partner-desc b{ color:#F4F2EE; }
+  .lv-fd-logo{ display:inline-flex; align-items:center; gap:10px; color:#F4F2EE; text-decoration:none; font-family:'Suisse Intl','Inter','Libre Franklin',-apple-system,'Segoe UI',Arial,sans-serif; font-weight:500; font-size:28px; letter-spacing:-.02em; }
+  .lv-fd-logo svg{ width:26px; height:26px; flex:none; }
+  .lv-fd .partner-cta{ background:#F4F2EE; color:#000; }
+  .lv-nophoto{ display:flex; flex-direction:column; align-items:center; gap:8px; color:var(--slate-dim); }
+  .lv-nophoto svg{ width:46px; height:46px; opacity:.55; }
+  @media(max-width:560px){ .lv-grid{ grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<!-- ===================== TOP BAR ===================== -->
+<div class="masthead">
+  <div class="wrap masthead-inner">
+    <span class="left"><b>OC Scanner News Network</b><span class="tagline"> — Independent News &amp; Monitoring</span></span>
+    <span class="right"><span id="today">—</span><span class="mast-loc"> · Orange County, CA</span></span>
+  </div>
+</div>
+
+<header class="bar">
+  <div class="wrap bar-inner">
+    <a class="brand" href="index.html" aria-label="OC Scanner News Network home">
+      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke-width="2" stroke-linecap="round">
+        <g class="ring" stroke="currentColor">
+          <path d="M10 11a8 8 0 000 10M22 11a8 8 0 010 10M7 8a13 13 0 000 16M25 8a13 13 0 010 16"/>
+        </g>
+        <circle cx="16" cy="16" r="2.6" fill="var(--alert)" stroke="none"/>
+      </svg>
+      <span class="bn-plate"><span class="brand-name">OC&nbsp;<b>Scanner</b></span><span class="bn-sub"><i></i>News<i class="d"></i>Network<svg class="bn-flag" viewBox="0 0 19 10" aria-hidden="true" focusable="false"><rect width="19" height="10" fill="#fff"/><rect y="0.000" width="19" height="0.769" fill="#B22234"/><rect y="1.538" width="19" height="0.769" fill="#B22234"/><rect y="3.077" width="19" height="0.769" fill="#B22234"/><rect y="4.615" width="19" height="0.769" fill="#B22234"/><rect y="6.154" width="19" height="0.769" fill="#B22234"/><rect y="7.692" width="19" height="0.769" fill="#B22234"/><rect y="9.231" width="19" height="0.769" fill="#B22234"/><rect width="7.6" height="5.385" fill="#3C3B6E"/></svg><i></i></span></span>
+    </a>
+    <nav class="nav" id="nav">
+      <a href="about.html">About</a>
+      <a href="news.html">News</a>
+      <a href="space.html">Space</a>
+      <a href="community.html">Community</a>
+      <a href="store.html">Store</a>
+      <a href="live.html">Live</a>
+      <a href="tips.html">Tips</a>
+      <a href="donate.html">Donate</a>
+      <a href="elections.html">Elections</a>
+      <a class="nav-staff" id="staffLogin" hidden rel="nofollow" title="Staff login">
+        <svg class="nav-staff-icon" viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 015 0v2"/></svg>
+        <span class="nav-staff-text">Staff login</span>
+      </a>
+    </nav>
+    <!-- EDIT-LINK: your X / Twitter profile -->
+    <a class="btn btn-primary nav-cta" href="https://x.com/OC_Scanner" target="_blank" rel="noopener">Follow on X</a>
+    <button class="menu-toggle" id="menuToggle" aria-label="Toggle menu" aria-expanded="false">MENU</button>
+  </div>
+</header>
+
+<div class="ticker" aria-hidden="true">
+  <span class="ticker-label">Monitoring</span>
+  <div class="ticker-wrap"><div class="ticker-track">
+    <span>When it breaks, you hear it here</span><span>Public safety, first</span><span>Verify first &middot; post second</span><span>Eyes on OC &amp; beyond</span><span>Independent &middot; OSINT-driven</span><span>Got a tip? Send it in</span><span>When it breaks, you hear it here</span><span>Public safety, first</span><span>Verify first &middot; post second</span><span>Eyes on OC &amp; beyond</span><span>Independent &middot; OSINT-driven</span><span>Got a tip? Send it in</span>
+  </div></div>
+</div>
+
+
+<a id="top"></a>
+<!-- ===================== SPECIAL LIVERIES ===================== -->
+<section class="block" id="liveries">
+  <div class="wrap">
+    <div class="block-head">
+      <span class="eyebrow">Plane Spotting</span>
+      <h2>Special Liveries in SoCal</h2>
+      <p>Painted jets (tributes, state flags, movie tie-ins, heritage schemes) at LAX, John Wayne, Long Beach, Burbank, Ontario, San Diego and Palm Springs. Updated twice a day: a morning edition at 6 AM and an afternoon edition at 3 PM.</p>
+    </div>
+
+    <div class="lv-edition" id="lv-edition" aria-live="polite">
+      <span class="lv-ed-chip" id="lv-ed-chip">Loading</span>
+      <span class="lv-ed-text" id="lv-ed-text">Getting the latest edition…</span>
+    </div>
+
+    <div class="lv-filter" role="group" aria-label="Filter by airport">
+      <div class="state-tabs" id="lv-tabs">
+        <button type="button" data-apt="ALL" class="on" aria-pressed="true">All</button>
+        <button type="button" data-apt="LAX" aria-pressed="false">LAX</button>
+        <button type="button" data-apt="SNA" aria-pressed="false">SNA</button>
+        <button type="button" data-apt="LGB" aria-pressed="false">LGB</button>
+        <button type="button" data-apt="BUR" aria-pressed="false">BUR</button>
+        <button type="button" data-apt="ONT" aria-pressed="false">ONT</button>
+        <button type="button" data-apt="SAN" aria-pressed="false">SAN</button>
+        <button type="button" data-apt="PSP" aria-pressed="false">PSP</button>
+      </div>
+    </div>
+
+    <div class="lv-sec">
+      <div class="space-col-head"><h3>Parked at SoCal airports</h3><span class="lv-sub">Catch them before they leave</span></div>
+      <div class="lv-grid" id="lv-parked"><div class="sp-skel"></div><div class="sp-skel"></div><div class="sp-skel"></div></div>
+    </div>
+
+    <div class="lv-sec" id="lv-inbound-sec" hidden>
+      <div class="space-col-head"><h3>Heading in</h3><span class="lv-sub">As of this edition</span></div>
+      <div class="lv-grid" id="lv-inbound"></div>
+    </div>
+
+    <div class="lv-sec" id="lv-seen-sec" hidden>
+      <div class="space-col-head"><h3>Seen today</h3><span class="lv-sub">Every SoCal stop logged so far</span></div>
+      <div class="lv-table-wrap">
+        <table class="lv-table">
+          <thead><tr><th scope="col">Time</th><th scope="col">Airport</th><th scope="col">Livery</th><th scope="col">In</th><th scope="col">Out</th></tr></thead>
+          <tbody id="lv-seen"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ===== Track live: FlightDeck ===== -->
+    <!-- EDIT-PARTNER: logo mark and description are FlightDeck's own (tryflightdeck.com, Dec 2026).
+         Get their OK on logo use before this goes live; once the partnership is set, change the badge
+         to "Flight data partner" and add the link/UTM they want. -->
+    <div class="partner lv-fd">
+      <div class="partner-l">
+        <span class="partner-badge">Track them live on</span>
+        <a class="lv-fd-logo" href="https://www.tryflightdeck.com/" target="_blank" rel="noopener" aria-label="FlightDeck">
+          <svg viewBox="0 0 16.9412 16.9412" fill="currentColor" aria-hidden="true" focusable="false"><path d="M16.4304 0C16.4513 0.003305 16.4726 0.00693463 16.4935 0.0109099C17.2339 0.15321 16.8743 0.827153 16.6906 1.23658C16.544 1.56031 16.3994 1.88485 16.2567 2.21019C15.7139 3.47222 15.1965 4.75923 14.5929 5.99595C14.4705 6.24678 14.3546 6.49736 14.2436 6.75295L11.4262 13.1951L10.446 15.5128C10.3038 15.8442 10.1628 16.1726 10.0142 16.5054C9.96155 16.6811 9.55635 17.0236 9.36046 16.923C9.00551 16.7405 8.72522 16.0078 8.5686 15.6849L7.75769 13.9742C7.52894 13.4882 7.26245 13.04 7.0163 12.566C6.81456 12.1772 6.63989 11.755 6.44407 11.3582C6.38948 11.2375 6.20649 10.8217 6.10115 10.7434C5.61172 10.3787 4.96047 10.1869 4.43627 9.87669C3.10324 9.08765 1.66984 8.47727 0.30331 7.74462C0.144036 7.6592 0.0507244 7.53985 0.0139856 7.37016C-0.0726407 6.97035 0.258984 6.79347 0.589364 6.65723C1.32329 6.32686 2.08136 6.04728 2.82118 5.734L9.81738 2.77202C10.6463 2.41379 11.4596 2.01654 12.3101 1.70021C12.4611 1.64404 12.615 1.58178 12.7638 1.52037L15.1084 0.547545C15.5863 0.35292 15.9159 0.0968851 16.4304 0Z"/></svg>
+          <span>FlightDeck</span>
+        </a>
+      </div>
+      <div class="partner-r">
+        <p class="partner-desc">Free live flight tracker for the web and iPhone. Follow any flight on a real-time <b>3D flight map</b>, check flight status, airport arrivals and departures, and read live <b>ACARS pilot messages</b>. Every plane on this page opens straight to its FlightDeck page.</p>
+        <a class="partner-cta" href="https://www.tryflightdeck.com/map" target="_blank" rel="noopener">Open the live map →</a>
+      </div>
+    </div>
+
+    <p class="space-note">Positions: <a href="https://adsb.lol" target="_blank" rel="noopener">adsb.lol</a>, under the <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">Open Database License</a>. Routes: <a href="https://www.adsbdb.com" target="_blank" rel="noopener">adsbdb.com</a>. Photos: <a href="https://www.planespotters.net" target="_blank" rel="noopener">Planespotters.net</a>, credited to each photographer. Times are estimates and airlines swap aircraft, so check a live tracker before you head out. Parked planes often switch their transponders off, so "parked" means last seen on the ground there and not seen leaving since. Spot from public areas only.</p>
+  </div>
+</section>
+<!-- ===================== FOOTER ===================== -->
+<footer>
+  <div class="wrap">
+    <div class="foot-grid">
+      <div class="disclaimer">
+        <div class="d-h"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 2L1 21h22L12 2z"/><path d="M12 9v5M12 17.5v.5"/></svg> Important</div>
+        <p>OC Scanner is an independent news and monitoring account. We are <b>not affiliated</b> with any law enforcement, fire, or government agency. Information is shared for situational awareness and may be preliminary or unconfirmed. <b>In an emergency, always call 911.</b></p>
+      </div>
+      <div class="foot-col">
+        <h4>Channel</h4>
+        <a href="about.html">About</a>
+        <a href="live.html">Live</a>
+        <a href="liveries.html">Special liveries</a>
+      <a href="elections.html">Elections</a>
+        <a href="about.html#standards">Standards</a>
+        <a href="about.html#corrections">Corrections</a>
+        <a href="privacy.html">Privacy</a>
+        <a href="news.html">News</a>
+      <a href="community.html">Community</a>
+        <a href="store.html">Store</a>
+        <a href="tips.html">Submit a tip</a>
+        <a href="donate.html">Donate</a>
+      </div>
+      <div class="foot-col">
+        <h4>Find us</h4>
+        <!-- EDIT-LINK: socials + contact -->
+        <a href="https://x.com/OC_Scanner" target="_blank" rel="noopener">X / Twitter</a>
+        <a href="https://instagram.com/OC_Scanner" target="_blank" rel="noopener">Instagram</a>
+        <a href="https://www.facebook.com/ocscanner" target="_blank" rel="noopener">Facebook</a>
+        <a href="mailto:tips@ocscanner.media">Send news &amp; tips</a>
+      </div>
+    </div>
+    <div class="foot-bottom">
+      <span>© <span id="yr"></span> OC Scanner · Orange County, CA</span>
+      <span>Stay safe out there. 10-8.</span>
+    </div>
+  </div>
+</footer>
+
+<script src="site-config.js?v=6"></script>
+<script src="app.js"></script>
+<script src="ticker.js?v=6" defer></script>
+<script>
+(function(){
+  // Twice-daily editions from the livery-board Worker (IntelHQ repo, liveries/worker)
+  var EDITION_URL = 'https://livery-board.ocscannernews.workers.dev/edition';
+  var TZ = 'America/Los_Angeles';
+  var AIRPORTS = { LAX:'Los Angeles', SNA:'John Wayne', LGB:'Long Beach', BUR:'Burbank', ONT:'Ontario', SAN:'San Diego', PSP:'Palm Springs' };
+  var SLOT_NAME = { morning:'Morning edition', afternoon:'Afternoon edition', evening:'Evening edition' };
+  var ED = null, APT = 'ALL';
+
+  function el(id){ return document.getElementById(id); }
+  function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
+  function tm(iso){ return iso ? new Date(iso).toLocaleTimeString('en-US',{timeZone:TZ,hour:'numeric',minute:'2-digit'}) : ''; }
+  function day(iso){ return new Date(iso).toLocaleDateString('en-US',{timeZone:TZ,weekday:'short',month:'short',day:'numeric'}); }
+  function hourLabel(h){ var d = new Date(Date.UTC(2026,0,1,h)); return (h%12||12) + (h<12?' AM':' PM'); }
+  function fdUrl(hex){ return 'https://www.tryflightdeck.com/map/aircraft/' + encodeURIComponent(hex); }
+
+  function tags(x){
+    var t = [];
+    if (x.category) t.push('<span class="lv-tag">'+esc(x.category)+'</span>');
+    if (x.paint && x.paint !== 'Full livery') t.push('<span class="lv-tag">'+esc(x.paint)+'</span>');
+    if (x.unconfirmed) t.push('<span class="lv-tag warn" title="This paint scheme hasn\'t been confirmed recently">Paint unconfirmed</span>');
+    return t.length ? '<div class="lv-tags">'+t.join('')+'</div>' : '';
+  }
+  function links(x){
+    var a = [];
+    if (x.hex) a.push('<a class="fd" href="'+fdUrl(x.hex)+'" target="_blank" rel="noopener">Track on FlightDeck</a>');
+    a.push('<a href="https://www.jetphotos.com/registration/'+encodeURIComponent(x.reg)+'" target="_blank" rel="noopener">More photos</a>');
+    return '<div class="lv-links">'+a.join('')+'</div>';
+  }
+  function card(x, whenHTML){
+    var meta = [x.airline, x.type].filter(Boolean).map(esc).join(' · ');
+    return '<article class="lv-card" data-reg="'+esc(x.reg)+'">'
+      + '<div class="lv-photo">Photo loading…</div><div class="lv-credit" hidden></div>'
+      + '<div class="lv-body"><div class="lv-when"><span class="lv-apt" title="'+esc(AIRPORTS[x.apt]||'')+'">'+esc(x.apt)+'</span><span class="lv-time">'+whenHTML+'</span></div>'
+      + '<div class="lv-name">'+esc(x.livery || x.reg)+'</div>'
+      + '<div class="lv-meta">'+meta+(meta?' · ':'')+'<b>'+esc(x.reg)+'</b></div>'
+      + tags(x) + links(x) + '</div></article>';
+  }
+  function parkedWhen(x){
+    var s = x.overnight ? 'Parked overnight · since '+tm(x.since)+' '+day(x.since).split(',')[0] : 'Parked since '+tm(x.since);
+    if (x.from) s += ' · in from '+esc(x.from);
+    return s;
+  }
+  function inboundWhen(x){
+    var s = x.eta ? 'Arriving ~'+tm(x.eta) : 'Inbound';
+    if (x.from) s += ' · from '+esc(x.fromCity || x.from);
+    return s;
+  }
+  function pick(list){ return APT === 'ALL' ? list : list.filter(function(x){ return x.apt === APT; }); }
+  function emptyMsg(what){
+    var where = APT === 'ALL' ? 'SoCal airports' : (AIRPORTS[APT] || APT);
+    return '<div class="lv-empty">No special liveries '+what+' '+esc(where)+' in this edition.</div>';
+  }
+
+  function render(){
+    if (!ED) return;
+    var parked = pick(ED.parked || []), inbound = pick(ED.inbound || []), seen = pick(ED.seen || []);
+    el('lv-parked').innerHTML = parked.length ? parked.map(function(x){ return card(x, parkedWhen(x)); }).join('') : emptyMsg('parked at');
+    el('lv-inbound-sec').hidden = !inbound.length;
+    el('lv-inbound').innerHTML = inbound.map(function(x){ return card(x, inboundWhen(x)); }).join('');
+    el('lv-seen-sec').hidden = !seen.length;
+    el('lv-seen').innerHTML = seen.map(function(v){
+      var t = v.arrived || v.eta || v.left;
+      var inTxt = v.arrived ? 'Landed '+tm(v.arrived)+(v.from?' from '+esc(v.from):'') : v.eta ? 'Due ~'+tm(v.eta)+(v.from?' from '+esc(v.from):'') : '—';
+      var outTxt = v.left ? 'Left '+tm(v.left)+(v.to?' for '+esc(v.to):'') : '—';
+      return '<tr><td class="t">'+tm(t)+'</td><td class="a">'+esc(v.apt)+'</td><td><div class="nm">'+esc(v.livery||v.reg)+'</div><div class="rg">'+esc(v.reg)+(v.airline?' · '+esc(v.airline):'')+'</div></td><td>'+inTxt+'</td><td>'+outTxt+'</td></tr>';
+    }).join('');
+    // airport counts (parked + heading in)
+    var counts = {}; (ED.parked||[]).concat(ED.inbound||[]).forEach(function(x){ counts[x.apt] = (counts[x.apt]||0)+1; });
+    Array.prototype.forEach.call(document.querySelectorAll('#lv-tabs button'), function(b){
+      var a = b.getAttribute('data-apt'), n = a === 'ALL' ? (ED.parked||[]).length + (ED.inbound||[]).length : (counts[a]||0);
+      b.innerHTML = esc(a === 'ALL' ? 'All' : a) + (n ? '<span class="n">'+n+'</span>' : '');
+    });
+    loadPhotos();
+  }
+
+  // Planespotters photos: hotlinked with photographer credit and a link back, as their API asks
+  var photoCache = {};
+  function loadPhotos(){
+    Array.prototype.forEach.call(document.querySelectorAll('.lv-card'), function(c){
+      var reg = c.getAttribute('data-reg');
+      (photoCache[reg] ||= fetch('https://api.planespotters.net/pub/photos/reg/'+encodeURIComponent(reg))
+        .then(function(r){ return r.ok ? r.json() : null; }).then(function(j){ return j && j.photos && j.photos[0]; }).catch(function(){ return null; }))
+      .then(function(p){
+        var ph = c.querySelector('.lv-photo'), cr = c.querySelector('.lv-credit');
+        if (!p){ ph.innerHTML = '<span class="lv-nophoto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 16l20-6-3-2-7 2-5-5H5l3 6-4 1-2-2H0l2 6z" transform="translate(1 1) scale(.92)"/></svg>No photo yet</span>'; return; }
+        var src = (p.thumbnail_large || p.thumbnail || {}).src;
+        ph.innerHTML = '<a href="'+esc(p.link)+'" target="_blank" rel="noopener"><img src="'+esc(src)+'" alt="'+esc(reg)+' in its special livery" loading="lazy"></a>';
+        cr.hidden = false; cr.innerHTML = 'Photo © <a href="'+esc(p.link)+'" target="_blank" rel="noopener">'+esc(p.photographer)+'</a> · Planespotters.net';
+      });
+    });
+  }
+
+  function showEdition(j){
+    var e = j.edition, chip = el('lv-ed-chip'), txt = el('lv-ed-text'), next = j.next;
+    var nextTxt = next ? 'Next update: <b>'+hourLabel(next.hour)+'</b>' : '';
+    if (!e){
+      chip.textContent = 'Coming soon';
+      txt.innerHTML = 'The first edition comes out at '+(next?hourLabel(next.hour):'6 AM')+' Pacific.';
+      el('lv-parked').innerHTML = '<div class="lv-empty"><b>No edition yet.</b> Check back at '+(next?hourLabel(next.hour):'6 AM')+'.</div>';
+      return;
+    }
+    ED = e;
+    var ageH = (Date.now() - Date.parse(e.generatedAt)) / 3600e3;
+    chip.textContent = SLOT_NAME[e.slot] || 'Edition';
+    chip.classList.toggle('stale', ageH > 14);
+    txt.innerHTML = '<b>'+day(e.generatedAt)+'</b> · updated '+tm(e.generatedAt)+' PT' + (nextTxt ? ' · '+nextTxt : '')
+      + (ageH > 14 ? ' · <b>this edition is out of date</b>' : '');
+    render();
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll('#lv-tabs button'), function(b){
+    b.addEventListener('click', function(){
+      APT = b.getAttribute('data-apt');
+      Array.prototype.forEach.call(document.querySelectorAll('#lv-tabs button'), function(x){ var on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+      render();
+    });
+  });
+
+  function load(){
+    fetch(EDITION_URL, { cache:'no-cache' }).then(function(r){ if (!r.ok) throw 0; return r.json(); }).then(showEdition).catch(function(){
+      if (ED) return;
+      el('lv-ed-chip').textContent = 'Unavailable';
+      el('lv-ed-text').textContent = 'The spotting board couldn’t be reached. Try again in a few minutes.';
+      el('lv-parked').innerHTML = '<div class="lv-empty">The spotting board couldn’t be reached right now.</div>';
+    });
+  }
+  load();
+  setInterval(function(){ if (!document.hidden) load(); }, 15 * 60e3);   // picks up the next edition without a reload
+})();
+</script>
+</body>
+</html>
