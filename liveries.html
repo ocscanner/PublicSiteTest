@@ -104,6 +104,14 @@
   .lv-table .nm{ font-family:var(--display); font-weight:700; font-size:16px; color:var(--ink); }
   .lv-table .rg{ font-family:var(--mono); font-size:11.5px; }
   #liveries .space-note a{ color:inherit; }
+  .lv-fd{ background:#000; border-color:#26231F; }
+  .lv-fd .partner-desc{ color:#C9C5BE; }
+  .lv-fd .partner-desc b{ color:#F4F2EE; }
+  .lv-fd-logo{ display:inline-flex; align-items:center; gap:10px; color:#F4F2EE; text-decoration:none; font-family:'Suisse Intl','Inter','Libre Franklin',-apple-system,'Segoe UI',Arial,sans-serif; font-weight:500; font-size:28px; letter-spacing:-.02em; }
+  .lv-fd-logo svg{ width:26px; height:26px; flex:none; }
+  .lv-fd .partner-cta{ background:#F4F2EE; color:#000; }
+  .lv-nophoto{ display:flex; flex-direction:column; align-items:center; gap:8px; color:var(--slate-dim); }
+  .lv-nophoto svg{ width:46px; height:46px; opacity:.55; }
   @media(max-width:560px){ .lv-grid{ grid-template-columns:1fr; } }
 </style>
 </head>
@@ -205,16 +213,20 @@
     </div>
 
     <!-- ===== Track live: FlightDeck ===== -->
-    <!-- EDIT-PARTNER: once the FlightDeck partnership is set, change the badge to "Flight data partner",
-         swap in their logo file, and add the link/UTM they want. -->
-    <div class="partner">
+    <!-- EDIT-PARTNER: logo mark and description are FlightDeck's own (tryflightdeck.com, Dec 2026).
+         Get their OK on logo use before this goes live; once the partnership is set, change the badge
+         to "Flight data partner" and add the link/UTM they want. -->
+    <div class="partner lv-fd">
       <div class="partner-l">
-        <span class="partner-badge">Track them live</span>
-        <span class="partner-wordmark">FlightDeck</span>
+        <span class="partner-badge">Track them live on</span>
+        <a class="lv-fd-logo" href="https://www.tryflightdeck.com/" target="_blank" rel="noopener" aria-label="FlightDeck">
+          <svg viewBox="0 0 16.9412 16.9412" fill="currentColor" aria-hidden="true" focusable="false"><path d="M16.4304 0C16.4513 0.003305 16.4726 0.00693463 16.4935 0.0109099C17.2339 0.15321 16.8743 0.827153 16.6906 1.23658C16.544 1.56031 16.3994 1.88485 16.2567 2.21019C15.7139 3.47222 15.1965 4.75923 14.5929 5.99595C14.4705 6.24678 14.3546 6.49736 14.2436 6.75295L11.4262 13.1951L10.446 15.5128C10.3038 15.8442 10.1628 16.1726 10.0142 16.5054C9.96155 16.6811 9.55635 17.0236 9.36046 16.923C9.00551 16.7405 8.72522 16.0078 8.5686 15.6849L7.75769 13.9742C7.52894 13.4882 7.26245 13.04 7.0163 12.566C6.81456 12.1772 6.63989 11.755 6.44407 11.3582C6.38948 11.2375 6.20649 10.8217 6.10115 10.7434C5.61172 10.3787 4.96047 10.1869 4.43627 9.87669C3.10324 9.08765 1.66984 8.47727 0.30331 7.74462C0.144036 7.6592 0.0507244 7.53985 0.0139856 7.37016C-0.0726407 6.97035 0.258984 6.79347 0.589364 6.65723C1.32329 6.32686 2.08136 6.04728 2.82118 5.734L9.81738 2.77202C10.6463 2.41379 11.4596 2.01654 12.3101 1.70021C12.4611 1.64404 12.615 1.58178 12.7638 1.52037L15.1084 0.547545C15.5863 0.35292 15.9159 0.0968851 16.4304 0Z"/></svg>
+          <span>FlightDeck</span>
+        </a>
       </div>
       <div class="partner-r">
-        <p class="partner-desc">Follow any of these jets in real time: a live <b>3D flight map</b>, flight status, airport arrivals and departures, and live pilot messages. Every plane above links straight to its FlightDeck page.</p>
-        <a class="partner-cta" href="https://www.tryflightdeck.com/map" target="_blank" rel="noopener">Open FlightDeck →</a>
+        <p class="partner-desc">Free live flight tracker for the web and iPhone. Follow any flight on a real-time <b>3D flight map</b>, check flight status, airport arrivals and departures, and read live <b>ACARS pilot messages</b>. Every plane on this page opens straight to its FlightDeck page.</p>
+        <a class="partner-cta" href="https://www.tryflightdeck.com/map" target="_blank" rel="noopener">Open the live map →</a>
       </div>
     </div>
 
@@ -348,7 +360,7 @@
         .then(function(r){ return r.ok ? r.json() : null; }).then(function(j){ return j && j.photos && j.photos[0]; }).catch(function(){ return null; }))
       .then(function(p){
         var ph = c.querySelector('.lv-photo'), cr = c.querySelector('.lv-credit');
-        if (!p){ ph.textContent = 'No photo yet'; return; }
+        if (!p){ ph.innerHTML = '<span class="lv-nophoto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 16l20-6-3-2-7 2-5-5H5l3 6-4 1-2-2H0l2 6z" transform="translate(1 1) scale(.92)"/></svg>No photo yet</span>'; return; }
         var src = (p.thumbnail_large || p.thumbnail || {}).src;
         ph.innerHTML = '<a href="'+esc(p.link)+'" target="_blank" rel="noopener"><img src="'+esc(src)+'" alt="'+esc(reg)+' in its special livery" loading="lazy"></a>';
         cr.hidden = false; cr.innerHTML = 'Photo © <a href="'+esc(p.link)+'" target="_blank" rel="noopener">'+esc(p.photographer)+'</a> · Planespotters.net';
