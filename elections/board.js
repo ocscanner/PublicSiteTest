@@ -110,6 +110,7 @@
       data: null, feed: [], seenFeed: null, shapes: null, error: null, lastOk: 0, pending: null,
       sheetOpen: false,
       queue: null, queueSeen: null, qConfirm: null, baseTitle: document.title,
+      madeCall: null, net: { src: store.get('netsrc', 'Fox News'), other: '', wins: [], time: '' },
     };
 
     root.classList.add('eb');
@@ -185,6 +186,7 @@
       const k = e.target?.dataset?.apref; if (k) alertsPref(k, e.target.checked);
       const ps = e.target?.dataset?.pastesel; if (ps && S.paste) S.paste.sel[ps] = e.target.checked;
       if (e.target?.dataset?.pastest != null && S.paste) { S.paste.st = e.target.value; pasteRead(); }
+      if (e.target?.dataset?.net) netField(e.target);
     });
     // Paste from page: read the paste (with its HTML when the browser gives it) as soon as it lands
     root.addEventListener('paste', e => {
@@ -200,6 +202,7 @@
     root.addEventListener('input', e => {
       const id = e.target?.dataset?.qcin; if (id) (S.qdraft[id] ||= {})[e.target.dataset.k] = e.target.value;
       const pp = e.target?.dataset?.pastepct; if (pp && S.paste) S.paste.pct[pp] = e.target.value;
+      if (e.target?.dataset?.net) netField(e.target);
     });
     root.addEventListener('keydown', e => { const id = e.target?.dataset?.qcin; if (id && e.key === 'Enter') { e.preventDefault(); quickSave(id).then(ok => ok && load(true)); } });
     // Don't redraw the queue panel under the cursor while typing a count; catch up when the field is left
@@ -413,11 +416,11 @@
 
     function renderStatus() {
       const d = S.data;
-      const ago_ = `<span data-r="ago">${S.lastOk ? `Updated ${ago(S.lastOk)}` : 'Connecting…'}</span>`;
+      const ago_ = d?.frozen ? '' : `<span data-r="ago">${S.lastOk ? `Updated ${ago(S.lastOk)}` : 'Connecting…'}</span>`;
       const chimeBtn = `<button type="button" class="eb-sw" data-act="chime" aria-pressed="${S.chime}" title="Play a tone when a race you're watching is called">Chime on watched calls</button>`;
       const refreshBtn = `<button type="button" class="eb-sw" data-act="refresh">Refresh</button>`;
       if (S.pub) {
-        $('status').innerHTML = `<span>Vote counts from state election offices. Race calls by OC Scanner.</span>${ago_}<span class="eb-sp"></span>${chimeBtn}${refreshBtn}`;
+        $('status').innerHTML = `<span>Vote counts from state election offices. Race calls by OC Scanner.${frozenWords(d)}</span>${ago_}<span class="eb-sp"></span>${chimeBtn}${refreshBtn}`;
         return;
       }
       const srcs = d?.sources || [];
@@ -429,7 +432,8 @@
       if (sim) feedHtml = `<span><i class="eb-dot ok"></i>Simulation</span>`;
       else {
         if (ap) feedHtml += `<span title="${esc(ap.error || '')}"><i class="eb-dot ${dot(ap)}"></i>AP${ap.enabled ? '' : ' (off)'}</span>`;
-        if (states.length) {
+        if (d?.frozen) feedHtml += `<span><i class="eb-dot off"></i>${frozenWords(d).trim()}</span>`;
+        else if (states.length) {
           const good = states.filter(s => s.status === 'ok' || s.status === 'partial').length, bad = states.filter(s => s.status === 'error').length;
           const held = states.every(s => s.status === 'waiting');
           const label = held ? `State feeds start ${fmtStart(d.resultsStart)}` : `State feeds: ${good} of ${states.length} reporting${bad ? `, ${bad} failing` : ''}`;
@@ -447,6 +451,9 @@
         ${refreshBtn}`;
       $('status').querySelector('.eb-feeds')?.addEventListener('toggle', e => { S.feedsOpen = e.target.open; });
     }
+
+    // After the election is certified the Worker stops updating (RESULTS_FROZEN) and the board says so
+    const frozenWords = d => d?.frozen ? ` Updates stopped ${new Date(d.frozen).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}. Some states show partial election-night counts, so check the state’s official results for final numbers.` : '';
 
     function fmtStart(iso) {
       const d = new Date(iso);
@@ -945,7 +952,7 @@
           ? `${esc(c.type)}. ${c.total && L?.generated ? `Numbers from the California Secretary of State, ${esc(fmtT(L.generated))}` : 'Results from the California Secretary of State after polls close'}`
           : area === 'LA' ? `${sub ? `${sub}. ` : ''}${c.total ? 'Numbers from the LA County Registrar-Recorder' : 'Results from the LA County Registrar-Recorder after polls close'}`
           : `${sub ? `${sub}. ` : ''}${L?.generated ? `Numbers from the OC Registrar of Voters, ${esc(fmtT(L.generated))}` : 'Results from the OC Registrar of Voters after polls close'}`}</div>
-        ${callLine}${cand}
+        ${callLine}${madeBar(c)}${cand}
         ${isProp && c.oc ? ocHtml(c, L) : ''}
         ${isProp ? `<p class="eb-lnote">${esc(L?.note || 'Statewide propositions pass with a simple majority.')}</p>`
           : c.measure ? '<p class="eb-lnote">Most local measures pass with a simple majority; some taxes and bonds need 55% or two-thirds. Check the measure’s text.</p>' : ''}
@@ -954,7 +961,7 @@
           ${S.pub ? '' : '<button type="button" class="eb-btn" data-act="copypost">Copy post for X</button>'}
           <button type="button" class="eb-btn" data-act="copylink">Copy link</button>
         </div>
-        ${S.token && !S.pub ? localDeskHtml(c) : ''}
+        ${S.token && !S.pub ? localDeskHtml(c) + deskExtras(c) : ''}
       </div>`;
     }
     // How Orange County voted on a statewide proposition (the Secretary of State's Orange County file)
@@ -1005,13 +1012,13 @@
         <button type="button" class="eb-sheetclose" data-act="closesheet" aria-label="Close">×</button>
         <h5>${esc(r.name)}</h5>
         <div class="meta">${r.holder.name ? `Held by ${esc(r.holder.name)} (${r.holder.party})${r.holder.open ? ', open seat' : ''}` : 'Vacant seat'}${r.source ? `. Numbers from ${esc(r.source)}${r.updated ? `, ${esc(fmtT(r.updated))}` : ''}` : ''}</div>
-        ${callLine}${candHtml}
+        ${callLine}${madeBar(r)}${candHtml}
         <div class="eb-actions">
           <button type="button" class="eb-btn" data-act="watch">${S.watch.has(r.id) ? 'Stop watching' : 'Watch this race'}</button>
           ${S.pub ? '' : '<button type="button" class="eb-btn" data-act="copypost">Copy post for X</button>'}
           <button type="button" class="eb-btn" data-act="copylink">Copy link</button>
         </div>
-        ${S.token && !S.pub ? deskHtml(r) : ''}
+        ${S.token && !S.pub ? deskHtml(r) + deskExtras(r) : ''}
       </div>`;
     }
 
@@ -1030,7 +1037,7 @@
           ${r.call ? '<button type="button" class="eb-btn warn" data-act="retract">Withdraw call</button>' : ''}
           ${r.deskOverride ? `<button type="button" class="eb-btn" data-act="clear">${r.deskOverride === 'withdrawn' ? 'Undo withdrawal' : 'Remove desk call'}</button>` : ''}
           <button type="button" class="eb-btn" data-act="manual">${S.manualOpen === r.id ? 'Hide vote entry' : 'Enter vote counts'}</button>
-          <button type="button" class="eb-btn" data-act="quicktoggle">${store.get('quick', QUICK_DEFAULT).includes(r.id) ? 'Remove from Quick count' : 'Add to Quick count'}</button>
+          <button type="button" class="eb-btn" data-act="quicktoggle">${quickStored().includes(r.id) ? 'Remove from Quick count' : 'Add to Quick count'}</button>
         </div>
         ${S.manualOpen === r.id ? `<div data-r="manual">
           ${manual.map((c, i) => `<div class="eb-grid3"><input aria-label="Candidate ${i + 1} name" value="${esc(c.name)}" data-m="name"><input aria-label="Party" value="${esc(c.party)}" data-m="party" maxlength="3"><input aria-label="Votes" inputmode="numeric" value="${c.votes ?? ''}" data-m="votes"></div>`).join('')}
@@ -1043,7 +1050,7 @@
     function select(id, { sheet = true } = {}) {
       const r = S.byId?.get(id);
       if (!r && !S.localById.has(id)) return;
-      S.selected = id; S.pending = null;
+      S.selected = id; S.pending = null; S.net.wins = []; if (S.madeCall !== id) S.madeCall = null;
       // On narrow screens the race opens as a sheet; a tap on the map shows the county map first instead
       S.sheetOpen = sheet && window.matchMedia('(max-width:1100px)').matches;
       renderList(); renderDetail();
@@ -1087,12 +1094,27 @@
         case 'tools-feeds': S.tools = S.tools === 'feeds' ? null : 'feeds'; renderQueue(); if (S.tools && !S.fc) feedsLoad(); return;
         case 'feeds-one': return feedCheck(btn.dataset.fst);
         case 'feeds-unverified': return feedCheckAll();
+        case 'feeds-link': return feedLink(btn.dataset.fst);
         case 'tools-quick': S.tools = S.tools === 'quick' ? null : 'quick'; return renderQueue();
+        case 'tools-net': S.tools = S.tools === 'net' ? null : 'net'; return renderQueue();
+        case 'net-add': return netAdd(r);
+        case 'net-pub': return netPublish(r, btn.dataset.id);
+        case 'net-del': EBNetCalls.remove(btn.dataset.id); renderDetail(); if (S.tools === 'net') renderQueue(); return;
+        case 'net-clear': if (confirm('Clear every network call logged on this device?')) { EBNetCalls.clear(S.sim); renderDetail(); renderQueue(); } return;
+        case 'cg-make': case 'cg-text': {
+          const info = callInfo(r);
+          if (!info) { toast('Publish a call first.'); return; }
+          if (act === 'cg-text') { S.madeCall = null; renderDetail(); return copy(EBCallGraphic.post(info, 0), 'Post copied (text only)'); }
+          S.madeCall = null; renderDetail();
+          return EBCallGraphic.open(info);
+        }
+        case 'cg-dismiss': S.madeCall = null; return renderDetail();
+        case 'cg-manual': return EBCallGraphic.openManual({ sim: S.sim, link: S.publicUrl });
         case 'quick-saveall': return quickSaveAll();
         case 'paste-toggle': S.paste = S.paste ? null : { st: '', text: '', results: null, sel: {}, pct: {} }; return renderQueue();
         case 'paste-clear': S.paste = { st: '', text: '', results: null, sel: {}, pct: {} }; return renderQueue();
         case 'paste-save': return pasteSave();
-        case 'quick-reset': if (confirm('Reset Quick count to the default list of competitive races?')) { store.set('quick', QUICK_DEFAULT); renderQueue(); } return;
+        case 'quick-reset': if (confirm('Reset Quick count to the default list (every contested race in states without a working feed)?')) { store.set('quick', quickDefault()); renderQueue(); } return;
         case 'quicktoggle': return quickToggle(r.id);
         case 'alerts-on': return alertsOn();
         case 'alerts-off': return alertsOff();
@@ -1155,6 +1177,7 @@
         if (resp.status === 401) { S.token = ''; store.set('token', ''); toast('Desk sign-in expired. Sign in again.'); renderAll(); return; }
         if (!resp.ok) throw new Error(j.error || `Error ${resp.status}`);
         toast(okMsg + (S.sim ? ' (rehearsal)' : ''));
+        S.madeCall = path === 'call' ? body.raceId : S.madeCall === body.raceId ? null : S.madeCall;
         await load(true);
         loadQueue();
       } catch (e) { toast(`Not saved: ${e.message}`); renderDetail(); }
@@ -1203,6 +1226,108 @@
     // The post plus a link that opens this race on the public results page (X counts any link as 23 characters)
     const raceLink = id => `${S.publicUrl}?race=${encodeURIComponent(id)}`;
     const withLink = (text, id) => `${text}\nLive results: ${raceLink(id)}`;
+
+    /* ── Race-call graphic and other networks' calls (desk only; the code is in callgraphic.js and netcalls.js) ── */
+    const callWinners = r => !r.call ? null : r.call.winners ? r.call.winners : r.call.candidate ? [r.call.candidate] : null;
+    const sameNames = (a, b) => a.length === b.length && a.every(x => b.some(y => String(y).toLowerCase() === String(x).toLowerCase()));
+    const nowHM = () => { const d = new Date(); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+    const known = p => p in { D: 1, R: 1, I: 1 } ? p : '';
+    // Everything the graphic and the post need, taken from a call that is already published on the board
+    function callInfo(r) {
+      if (!r || !r.call || !window.EBCallGraphic) return null;
+      const base = { raceId: r.id, source: r.call.source || '', sim: S.sim, link: raceLink(r.id) };
+      if (!areaOfId(r.id)) {
+        const p = r.call.party in PNAME ? r.call.party : 'O';
+        return { ...base, kind: 'candidate', names: [{ name: r.call.candidate || `${PADJ[p]} candidate`, party: known(p) }],
+          title: r.chamber === 'house' ? (r.district ? `${r.stateName} · District ${r.district}` : `${r.stateName} · At-large`) : r.stateName,
+          subtitle: r.chamber === 'house' ? 'U.S. House' : r.chamber === 'senate' ? (r.special ? 'U.S. Senate · Special election' : 'U.S. Senate') : 'Governor',
+          raceLong: longRaceName(r), pct: r.pctIn != null ? progress(r) : '', tag: '#Election2026' };
+      }
+      const isProp = r.id.startsWith('CA-P');
+      const tag = isProp ? '#CAprops #Election2026' : r.id.startsWith('LA-') ? '#LAvotes #Election2026' : '#OCvotes';
+      const pct = r.pctIn != null ? `${r.pctIn}% of precincts reporting${isProp ? ' statewide' : ''}` : '';
+      const mw = r.measure && measureWord(r.call.winners);
+      if (mw) return { ...base, kind: 'measure', measure: mw, names: [], tag, pct,
+        title: isProp ? `California ${r.place}` : (r.place || r.office), subtitle: isProp || r.place ? r.office : '',
+        raceLong: isProp ? `California ${r.place} (${r.office})` : r.name };
+      return { ...base, kind: 'candidate', tag, pct,
+        names: r.call.winners.map(n => ({ name: n, party: known((r.candidates.find(x => x.name === n) || {}).party) })),
+        title: r.place || r.name, subtitle: `${r.office || ''}${r.voteFor > 1 ? ` (vote for ${r.voteFor})` : ''}`,
+        raceLong: `${r.place} ${r.office}`.replace(/^Orange County Supervisor/, 'OC Supervisor') };
+    }
+    // Shown right after a call is published: make the graphic, or just the post. Not a pop-up: it never blocks the next call.
+    const madeBar = r => S.madeCall === r.id && r.call && S.token && !S.pub && window.EBCallGraphic
+      ? `<div class="eb-made"><b>Call published.</b> Post it?
+          <div class="eb-actions"><button type="button" class="eb-btn main" data-act="cg-make">Make graphic</button><button type="button" class="eb-btn" data-act="cg-text">Text only</button><button type="button" class="eb-btn" data-act="cg-dismiss">Not now</button></div></div>` : '';
+    const deskExtras = r => `<div class="eb-desk eb-extras"><h6>Post this race</h6>
+        <div class="eb-actions" style="margin-top:0">${r.call && window.EBCallGraphic
+          ? '<button type="button" class="eb-btn main" data-act="cg-make">Race-call graphic</button><button type="button" class="eb-btn" data-act="cg-text">Call post (text)</button>'
+          : '<span class="eb-hint">Publish a call and its graphic and post are ready here.</span>'}</div>
+        ${netHtml(r)}</div>`;
+
+    const netOpts = r => {
+      if (areaOfId(r.id)) return { kind: !r.measure && r.voteFor > 1 ? 'multi' : 'one', list: ordered(r).map(x => ({ v: x.name, label: r.measure && isYes(x.name) ? `${x.name} (passes)` : r.measure && isNo(x.name) ? `${x.name} (fails)` : x.name })) };
+      return { kind: 'one', list: (r.candidates.length ? r.candidates : r.preCandidates).map(x => ({ v: x.name, label: `${x.name} (${x.party})`, party: x.party })) };
+    };
+    const netFlag = r => e => { if (!r) return ''; const bw = callWinners(r); return bw ? (sameNames(bw, e.winners) ? '<em class="ok">same as the board</em>' : '<em class="diff">differs from the board</em>') : '<em>board not called</em>'; };
+    function netHtml(r) {
+      if (!window.EBNetCalls) return '';
+      const list = EBNetCalls.forRace(r.id, S.sim), { kind, list: os } = netOpts(r), n = S.net, flag = netFlag(r);
+      const win = !os.length ? `<input type="text" data-net="wintext" placeholder="Winner" value="${esc(n.wins[0] || '')}" maxlength="80" aria-label="Winner">`
+        : kind === 'multi' ? `<fieldset class="eb-pick"><legend>Winners (pick ${r.voteFor})</legend>${os.map(o => `<label><input type="checkbox" data-net="winm" value="${esc(o.v)}"${n.wins.includes(o.v) ? ' checked' : ''}> ${esc(o.label)}</label>`).join('')}</fieldset>`
+        : `<select data-net="win1" aria-label="Winner"><option value="">Pick the winner</option>${os.map(o => `<option value="${esc(o.v)}"${n.wins[0] === o.v ? ' selected' : ''}>${esc(o.label)}</option>`).join('')}</select>`;
+      return `<div class="eb-net"><h6>Other networks’ calls <small>kept on this device, not on the public board</small></h6>
+        ${list.length ? list.map(e => `<div class="eb-netrow"><span class="s">${esc(e.source)}</span><span class="w">${esc(e.winners.join(', '))}</span><small>${fmtT(e.at)}</small>${flag(e)}
+            <span class="b">${!r.call ? `<button type="button" class="eb-btn" data-act="net-pub" data-id="${esc(e.id)}">Use as board call</button>` : ''}<button type="button" class="eb-btn" data-act="net-del" data-id="${esc(e.id)}" aria-label="Remove this entry">×</button></span></div>`).join('')
+          : '<p class="eb-hint">None logged for this race.</p>'}
+        <div class="eb-netform">
+          <label for="eb-nsrc">Network</label>
+          <select id="eb-nsrc" data-net="src">${EBNetCalls.NETWORKS.map(s => `<option${s === n.src ? ' selected' : ''}>${esc(s)}</option>`).join('')}</select>
+          ${n.src === 'Other' ? `<input type="text" data-net="other" placeholder="Network name" value="${esc(n.other)}" maxlength="30" aria-label="Network name">` : ''}
+          <label>${kind === 'multi' ? 'Winners' : 'Winner'}</label>${win}
+          <label for="eb-ntime">Called at</label><input id="eb-ntime" type="time" data-net="time" value="${esc(n.time || nowHM())}">
+          <div class="eb-actions"><button type="button" class="eb-btn" data-act="net-add">Add network call</button></div>
+        </div></div>`;
+    }
+    // The form keeps its state here so the board's 60-second refresh can redraw it without losing what you picked
+    function netField(el) {
+      const k = el.dataset.net, n = S.net;
+      if (k === 'src') { if (n.src !== el.value) { n.src = el.value; renderDetail(); } return; }
+      if (k === 'other') n.other = el.value;
+      else if (k === 'win1') n.wins = el.value ? [el.value] : [];
+      else if (k === 'winm') n.wins = [...root.querySelectorAll('[data-net="winm"]:checked')].map(i => i.value);
+      else if (k === 'wintext') n.wins = el.value.trim() ? [el.value.trim()] : [];
+      else if (k === 'time') n.time = el.value;
+    }
+    function netAdd(r) {
+      const n = S.net, source = n.src === 'Other' ? n.other.trim() : n.src, winners = n.wins.map(w => String(w).trim()).filter(Boolean);
+      if (!source) { toast('Type the network’s name.'); return; }
+      if (!winners.length) { toast('Pick the winner first.'); return; }
+      EBNetCalls.add({ raceId: r.id, tab: tabOfId(r.id), source, winners, sim: S.sim, at: EBNetCalls.atFromTime(n.time || nowHM()),
+        raceName: areaOfId(r.id) ? (r.measure ? (r.id.startsWith('CA-P') ? `${r.place}: ${r.office}` : r.name) : `${r.place}: ${r.office}`) : r.name });
+      store.set('netsrc', n.src); n.wins = []; n.time = '';
+      toast(`${source} call logged`);
+      renderDetail(); if (S.tools === 'net') renderQueue();
+    }
+    // Stages the network's call as a board call (the usual "Publish call" confirmation still comes first)
+    function netPublish(r, id) {
+      const e = EBNetCalls.all(S.sim).find(x => x.id === id); if (!e) return;
+      if (areaOfId(r.id)) S.pending = { raceId: r.id, winners: e.winners, source: e.source };
+      else {
+        const c = (r.candidates.length ? r.candidates : r.preCandidates).find(x => x.name.toLowerCase() === e.winners[0].toLowerCase());
+        S.pending = { raceId: r.id, party: c && c.party in PNAME ? c.party : 'O', candidate: c ? c.name : e.winners[0], source: e.source };
+      }
+      renderDetail();
+    }
+    function netOverviewHtml() {
+      const list = EBNetCalls.all(S.sim);
+      return `<p class="eb-hint">Calls from other networks that you've logged on this device. They aren't on the public board. Open a race to log a new one.</p>
+        ${list.length ? list.map(e => `<div class="eb-netrow"><button type="button" class="eb-link" data-qopen="${esc(e.raceId)}" data-qtab="${esc(e.tab || tabOfId(e.raceId) || '')}">${esc(e.raceName || e.raceId)}</button>
+            <span class="s">${esc(e.source)}</span><span class="w">${esc(e.winners.join(', '))}</span><small>${fmtT(e.at)}</small>${netFlag(raceOf(e.raceId))(e)}
+            <span class="b"><button type="button" class="eb-btn" data-act="net-del" data-id="${esc(e.id)}" aria-label="Remove this entry">×</button></span></div>`).join('')
+          : '<div class="eb-empty">Nothing logged yet.</div>'}
+        ${list.length ? '<div class="eb-actions"><button type="button" class="eb-btn warn" data-act="net-clear">Clear all</button></div>' : ''}`;
+    }
     async function copy(text, msg) {
       try { await navigator.clipboard.writeText(text); toast(msg); }
       catch { prompt('Copy this:', text); }
@@ -1246,9 +1371,16 @@
       const ddhq = w?.held ? `Watching Decision Desk HQ from ${fmtStart(w.resultsStart)}` : w?.ddhq?.ok ? `Decision Desk HQ checked ${ago(w.ddhq.checkedAt)}` : w?.ddhq?.ok === false ? `Decision Desk HQ check failed: ${w.ddhq.error}` : 'Decision Desk HQ: waiting for first check';
       const ap = w?.ap?.enabled ? (w.ap.ok === false ? ` · AP check failed: ${w.ap.error}` : ' · AP on') : ' · AP off (no X key)';
       const items = q?.items || [];
+      // Sections by race type, so a Senate call isn't buried among House races; urgency order is kept inside each
+      const GROUP = { senate: ['Senate', 0], governor: ['Governor', 1], house: ['House', 2], props: ['Ballot measures', 3], local: ['Local', 4], la: ['Local', 4] };
+      const gOf = i => GROUP[i.tab] || ['Couldn’t match to a race', 5];
+      const grouped = list => list.map((i, n) => [i, n]).sort((a, b) => gOf(a[0])[1] - gOf(b[0])[1] || a[1] - b[1]).map(x => x[0]);
+      const gCount = {}; for (const i of items) gCount[gOf(i)[0]] = (gCount[gOf(i)[0]] || 0) + 1;
+      let curGroup = null;
+      const head = i => { const g = gOf(i)[0]; if (g === curGroup) return ''; curGroup = g; return `<div class="qgroup">${g}<small>${gCount[g]}</small></div>`; };
       const body = !q ? `<div class="eb-empty">${esc(S.queueError || 'Loading the queue…')}</div>`
         : !items.length ? `<div class="eb-empty">Nothing waiting. Calls from Decision Desk HQ${w?.ap?.enabled ? ', AP' : ''} and races our counts say are decided show up here.</div>`
-        : items.slice(0, 40).map(i => {
+        : grouped(items).slice(0, 60).map(i => {
           const late = ageMin(i.at) >= 15 ? ' late2' : ageMin(i.at) >= 5 ? ' late' : '';
           const chip = i.type === 'conflict' ? `<span class="qchip conflict">Conflict · ${esc(i.sourceLabel)}</span>`
             : i.type === 'model' ? `<span class="qchip model ${i.confidence}">Model · ${i.confidence === 'high' ? 'High' : 'Medium'}</span>`
@@ -1261,20 +1393,28 @@
           const why = i.type === 'model' ? esc(i.reason) : i.type === 'unmatched' ? esc(i.note || '') : '';
           const confirming = S.qConfirm === i.key;
           const pubLabel = confirming ? 'Tap again to publish' : i.type === 'conflict' ? 'Switch the call' : i.type === 'model' ? 'Publish as OC Scanner' : `Publish (${i.sourceLabel})`;
-          return `<div class="eb-q ${i.type}${late}">
+          return head(i) + `<div class="eb-q ${i.type}${late}">
             <div class="qh">${chip}<span class="qage" title="${esc(new Date(i.at).toLocaleString())}">${ageTxt(i.at)}</span></div>
             ${i.raceId ? `<button type="button" class="qrace" data-qopen="${i.raceId}" data-qtab="${i.tab}">${esc(i.raceName)}</button>` : ''}
             <div class="qline">${line}</div>${why ? `<div class="qwhy">${why}</div>` : ''}
             <div class="qact">${i.raceId ? `<button type="button" class="eb-btn${confirming ? ' warn' : ''}" data-qpub="${esc(i.key)}">${pubLabel}</button>` : ''}<button type="button" class="eb-btn" data-qdis="${esc(i.key)}">Dismiss</button>${i.url ? `<a class="eb-btn" href="${esc(i.url)}" target="_blank" rel="noopener">Post</a>` : ''}</div>
           </div>`;
-        }).join('') + (items.length > 40 ? `<div class="eb-empty">${items.length - 40} more below the fold — work the top ones first.</div>` : '');
+        }).join('') + (items.length > 60 ? `<div class="eb-empty">${items.length - 60} more below the fold — work the top ones first.</div>` : '');
       const bulk = bulkGroups(items);
       const bulkHtml = bulk.filter(g => g.keys.length > 1).map(g => `<button type="button" class="eb-btn" data-qbulk="${g.id}">${esc(g.label)} (${g.keys.length})</button>`).join('');
+      // Keep the reader's place: the list scrolls inside the panel and the page scrolls around it, and rebuilding
+      // the panel would otherwise send both back to the top every time the queue refreshes or a button is tapped
+      const keep = { list: box.querySelector('.eb-qlist')?.scrollTop || 0, win: window.scrollY, h: box.offsetHeight };
+      box.style.minHeight = keep.h + 'px';
       box.innerHTML = `<h4>Call queue<small>${items.length ? `${queueCount()} waiting` : ''}</small></h4>
         ${bulkHtml ? `<div class="eb-qbulk">${bulkHtml}</div>` : ''}
         <div class="eb-qwatch">${esc(ddhq + ap)}${q?.simulation ? ' · <b>Rehearsal</b>' : ''} · <button type="button" class="eb-linkbtn" data-act="testwatch">Test DDHQ feed</button></div>
         ${toolsHtml()}
         <div class="eb-qlist">${body}</div>`;
+      const list = box.querySelector('.eb-qlist');
+      if (list) list.scrollTop = keep.list;
+      if (Math.abs(window.scrollY - keep.win) > 1) window.scrollTo(window.scrollX, keep.win);
+      requestAnimationFrame(() => { box.style.minHeight = ''; });
     }
 
     /* ── Desk tools: phone alerts and the issue log (IntelHQ desk only) ── */
@@ -1367,8 +1507,11 @@
         <button type="button" class="eb-btn" data-act="log-note">Log issue</button>
         <button type="button" class="eb-btn${S.tools === 'log' ? ' sel' : ''}" data-act="tools-log">Issue log</button>
         <button type="button" class="eb-btn${S.tools === 'quick' ? ' sel' : ''}" data-act="tools-quick">Quick count</button>
+        ${window.EBNetCalls ? `<button type="button" class="eb-btn${S.tools === 'net' ? ' sel' : ''}" data-act="tools-net">Network calls${EBNetCalls.all(S.sim).length ? ` <b>${EBNetCalls.all(S.sim).length}</b>` : ''}</button>` : ''}
+        ${window.EBCallGraphic ? '<button type="button" class="eb-btn" data-act="cg-manual">Manual graphic</button>' : ''}
         <button type="button" class="eb-btn${S.tools === 'feeds' ? ' sel' : ''}" data-act="tools-feeds">Feed check</button></div>`;
       if (S.tools === 'quick') return row + `<div class="eb-qtool eb-quick">${quickHtml()}</div>`;
+      if (S.tools === 'net' && window.EBNetCalls) return row + `<div class="eb-qtool">${netOverviewHtml()}</div>`;
       if (S.tools === 'alerts') return row + `<div class="eb-qtool">${alertsHtml()}</div>`;
       if (S.tools === 'log') return row + `<div class="eb-qtool">${logHtml()}</div>`;
       if (S.tools === 'feeds') return row + `<div class="eb-qtool">${feedsHtml()}</div>`;
@@ -1377,25 +1520,44 @@
     /* Quick count: one screen to type in counts for competitive races in states with no automatic feed.
        Starts with the Oct 31 list (ranked by competitiveness); add or remove races per device. Each row saves
        through the desk's vote entry (POST /v1/desk/result), so a feed or AP, when there is one, still wins. */
-    const QUICK_DEFAULT = ['MI-GOV', 'MI-SEN', 'MI-07', 'MI-08', 'MI-04', 'MI-10', 'NY-17', 'NY-22', 'NY-03', 'NY-04', 'NY-19',
+    const QUICK_FIRST = ['MI-GOV', 'MI-SEN', 'MI-07', 'MI-08', 'MI-04', 'MI-10', 'NY-17', 'NY-22', 'NY-03', 'NY-04', 'NY-19',
       'WI-GOV', 'WI-03', 'WI-01', 'NV-GOV', 'NV-03', 'ME-SEN', 'ME-GOV', 'ME-02', 'NH-SEN', 'NH-GOV', 'NH-01', 'NJ-07', 'IL-17'];
-    const quickIds = () => store.get('quick', QUICK_DEFAULT).filter(id => S.byId?.has(id));
+    // Every contested race in a state with no working automatic feed (or one that hasn't posted), so nothing needs adding by hand
+    const QUICK_STATES = new Set('AL AK DE HI IL KS KY ME MA MI MN MS MO MT NH NJ NY ND OK OR TN WA WV WI WY'.split(' '));
+    const quickDefault = () => [...new Set([...QUICK_FIRST, ...[...(S.byId?.values() || [])].filter(r => QUICK_STATES.has(r.state) && r.chamber !== 'local' && (r.preCandidates || []).length >= 2).map(r => r.id)])];
+    // One-time upgrade of a list saved on this device from the shorter default: keep what was there, add the rest
+    const quickStored = () => {
+      if (store.get('quickv', 0) < 3 && S.byId?.size) { store.set('quick', [...new Set([...store.get('quick', []), ...quickDefault()])]); store.set('quickv', 3); }
+      return store.get('quick', null) || quickDefault();
+    };
+    const quickIds = () => quickStored().filter(id => S.byId?.has(id));
     S.qdraft = S.qdraft || {};
     // The two candidates to type in, always in the same order (Democrat, then Republican) so the boxes never swap
     function quickCands(r) {
       const pre = r.preCandidates || [];
       const by = p => pre.find(c => c.party === p);
-      return [by('D'), by('R')].filter(Boolean).concat(pre.filter(c => c.party !== 'D' && c.party !== 'R')).slice(0, 2);
+      const oth = pre.filter(c => c.party !== 'D' && c.party !== 'R');
+      const two = [by('D'), by('R')].filter(Boolean).concat(oth).slice(0, 2);
+      // A third box (an independent first, e.g. Bodnar in Montana) that can stay blank
+      const third = oth.find(c => c.party === 'I' && !two.includes(c)) || oth.find(c => !two.includes(c));
+      return third ? [...two, third] : two;
     }
     function quickHtml() {
-      const ids = quickIds();
+      const CH = { governor: 0, senate: 1, house: 2 };
+      const ids = quickIds().sort((a, b) => {
+        const x = S.byId.get(a), y = S.byId.get(b);
+        return (x.stateName || x.state).localeCompare(y.stateName || y.state) || (CH[x.chamber] ?? 3) - (CH[y.chamber] ?? 3) || (x.district || 0) - (y.district || 0);
+      });
+      let curState = null;
       const rows = ids.map(id => {
         const r = S.byId.get(id), cs = quickCands(r), d = S.qdraft[id] || {};
         const val = (k, v) => esc(d[k] ?? (v ?? ''));
         const feed = r.source && r.source !== 'OC Scanner desk' && !/desk/i.test(r.pctLabel || '') && r.pctLabel !== 'expected vote';
         const typed = r.pctLabel === 'expected vote';
         const status = r.call ? `Called: ${esc(last(r.call.candidate || ''))}` : feed ? `Feed: ${esc(r.source)}` : typed && r.updated ? `Saved ${ago(Date.parse(r.updated))}` : 'Not entered yet';
-        return `<div class="eb-qc" data-qc="${id}">
+        const head = r.state !== curState ? `<div class="qstate">${esc(r.stateName || r.state)}<small>${ids.filter(x => S.byId.get(x).state === r.state).length}</small></div>` : '';
+        curState = r.state;
+        return head + `<div class="eb-qc" data-qc="${id}">
           <div class="qch"><button type="button" class="eb-linkbtn qcname" data-qopen="${id}" data-qtab="${r.chamber}">${esc(shortName(r))}</button><span class="qcs${feed ? ' feed' : ''}">${status}</span><button type="button" class="eb-linkbtn" data-qcdel="${id}" title="Remove from Quick count" aria-label="Remove ${esc(shortName(r))} from Quick count">×</button></div>
           <div class="qcr"><label>% in <input type="number" inputmode="decimal" min="0" max="100" step="0.1" data-qcin="${id}" data-k="pct" value="${val('pct', typed ? r.pctIn : '')}"></label>
           ${cs.map((c, i) => `<label class="${c.party in PNAME ? c.party : 'O'}">${esc(last(c.name))} <input type="number" inputmode="numeric" min="0" step="1" data-qcin="${id}" data-k="v${i}" value="${val(`v${i}`, typed ? r.candidates.find(x => x.name === c.name)?.votes : '')}"></label>`).join('')}
@@ -1420,7 +1582,7 @@
       const P = S.paste;
       if (!P || !window.EBPaste) return renderQueue();
       if (!P.text.trim()) { P.results = null; return renderQueue(); }
-      if (!P.st) P.st = EBPaste.detectState(P.text) || '';
+      if (!P.st) P.st = EBPaste.detectState(P.text) || (EBPaste.guessState && EBPaste.guessState(P.text, pasteRaces)) || '';
       P.results = P.st ? EBPaste.read(P.text, pasteRaces(P.st)) : [];
       P.sel = Object.fromEntries(P.results.map(r => [r.id, r.status === 'ok']));
       P.pct = Object.fromEntries(P.results.map(r => [r.id, r.pctIn ?? '']));
@@ -1438,7 +1600,7 @@
           : `<ul class="eb-ilog eb-pastelist">${P.results.map(r => {
             const race = S.byId.get(r.id);
             return `<li class="eb-pr ${r.status}"><label><input type="checkbox" data-pastesel="${esc(r.id)}"${P.sel[r.id] ? ' checked' : ''}> <b>${esc(race ? shortName(race) : r.id)}</b></label>
-              <span class="qwhy">${r.candidates.map(c => `${esc(last(c.name))} ${fmt(c.votes)}`).join(' · ')}</span>
+              <span class="qwhy">${[...r.candidates].sort((a, b) => b.votes - a.votes).map((c, i) => `${i === 0 ? '▸ ' : ''}${esc(last(c.name))} ${fmt(c.votes)}`).join(' · ')}</span>
               <label class="eb-prpct">% in <input type="number" min="0" max="100" step="0.1" inputmode="decimal" data-pastepct="${esc(r.id)}" value="${esc(String(P.pct[r.id] ?? ''))}"></label>
               ${r.status !== 'ok' ? `<div class="warnt eb-qsmall">Check this one: ${r.missing.length ? `didn’t find ${esc(r.missing.map(last).join(', '))}` : 'names found far apart on the page'}. Unticked.</div>` : ''}</li>`;
           }).join('')}</ul>
@@ -1472,10 +1634,10 @@
       const cs = quickCands(r);
       const num = v => v === '' || v == null ? null : Math.max(0, +v);
       const vs = cs.map((c, i) => num(d[`v${i}`] ?? (r.pctLabel === 'expected vote' ? r.candidates.find(x => x.name === c.name)?.votes : null)));
-      if (vs.some(v => v == null || !Number.isFinite(v))) { if (!quiet) toast(`${shortName(r)}: enter votes for both candidates`); return false; }
+      if (vs.slice(0, 2).some(v => v == null || !Number.isFinite(v))) { if (!quiet) toast(`${shortName(r)}: enter votes for both candidates`); return false; }
       const pct = num(d.pct ?? (r.pctLabel === 'expected vote' ? r.pctIn : null));
       try {
-        await deskApi('POST', 'result', { raceId: id, pctIn: pct, candidates: cs.map((c, i) => ({ name: c.name, party: c.party, votes: vs[i] })), sim: S.sim });
+        await deskApi('POST', 'result', { raceId: id, pctIn: pct, candidates: cs.map((c, i) => ({ name: c.name, party: c.party, votes: vs[i] ?? 0 })), sim: S.sim });
         delete S.qdraft[id];
         if (!quiet) toast(`${shortName(r)} saved${S.sim ? ' (rehearsal)' : ''}`);
         return true;
@@ -1490,7 +1652,7 @@
       await load(true);
     }
     const quickToggle = id => {
-      const ids = store.get('quick', QUICK_DEFAULT);
+      const ids = quickStored();
       store.set('quick', ids.includes(id) ? ids.filter(x => x !== id) : [...ids, id]);
       toast(ids.includes(id) ? 'Removed from Quick count' : 'Added to Quick count');
       renderQueue(); renderDetail();
@@ -1532,6 +1694,13 @@
       catch (e) { S.fc.res[st] = { error: e.message }; }
       y = keep(); S.fc.busy = null; renderQueue(); back(y);
     }
+    // Clarity states (WV especially): paste the results page's link when the feed can't find November's election itself
+    async function feedLink(st) {
+      const url = prompt(`Paste ${st}'s election-night results link (from the Secretary of State's site or announcement).\nIt looks like https://results.enr.clarityelections.com/${st}/123456/…`);
+      if (!url?.trim()) return;
+      try { const r = await deskApi('POST', 'feedlink', { state: st, url: url.trim() }); toast(`${st} linked (election ${r.eid}); checking…`); feedCheck(st); }
+      catch (e) { toast(`Not saved: ${e.message}`); }
+    }
     async function feedCheckAll() {
       if (!S.fc || S.fc.busy) return;
       for (const f of S.fc.feeds.filter(f => f.confidence !== 'verified')) await feedCheck(f.st);
@@ -1556,7 +1725,7 @@
         const sample = r?.races?.slice(0, 2).map(x => `${esc(x.raceId)}: ${esc(x.candidates.slice(0, 2).join(', '))}${x.pctIn != null ? ` · ${Math.round(x.pctIn)}% ${esc(x.pctLabel || 'in')}` : ''}`).join('<br>') || '';
         return `<li class="eb-fc ${cls}"><button type="button" class="eb-btn" data-act="feeds-one" data-fst="${esc(f.st)}"${S.fc.busy ? ' disabled' : ''}>Check</button>
           <b>${esc(f.st)}</b> <span class="qwhy">${esc(f.label)}${f.confidence !== 'verified' ? ' · unverified' : ''}</span>
-          <div class="eb-fcres">${esc(txt)}${sample ? `<div class="qwhy">${sample}</div>` : ''}</div></li>`;
+          <div class="eb-fcres">${esc(txt)}${sample ? `<div class="qwhy">${sample}</div>` : ''}${f.linkable && cls !== 'good' ? ` <button type="button" class="eb-linkbtn" data-act="feeds-link" data-fst="${esc(f.st)}">Set results link</button>` : ''}</div></li>`;
       }).join('');
       return `<p>Runs a state’s feed right now from the results service, the same way election night will, without saving anything. “Not posted yet” before Nov 3 is normal: it means the Worker reached the site. “Failing” means it couldn’t (a block, a human check, or a changed page).</p>
         <div class="eb-actions"><button type="button" class="eb-btn" data-act="feeds-unverified"${S.fc.busy ? ' disabled' : ''}>Check all unverified</button></div>
@@ -1645,7 +1814,7 @@
     load();
     let timer = null;
     if (opts.autoRefresh !== false) {
-      const every = (opts.refreshSeconds || 60) * 1000;
+      const every = (opts.refreshSeconds || 20) * 1000;
       timer = setInterval(() => { if (!document.hidden) load(); }, every);
       setInterval(() => { const a = $('ago'); if (a && !document.hidden && S.lastOk) a.textContent = `Updated ${ago(S.lastOk)}`; }, 5000);
     }
