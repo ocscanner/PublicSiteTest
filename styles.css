@@ -843,6 +843,27 @@
   .tk-rotate.tk-compact .tk-label{ padding:0 10px; font-size:9.5px; }
   @media (max-width:600px){ html{ scroll-padding-top:116px; } }
 
+  /* ============ BREAKING NEWS BANNER (breaking.js) ============
+     Sits between the sticky nav and the ticker, and scrolls away. */
+  .bnr{ --bnr-bg:#1B4F7A; --bnr-ink:#fff; background:var(--bnr-bg); color:var(--bnr-ink); }
+  .bnr-warning{ --bnr-bg:#FFC845; --bnr-ink:#1B1400; }
+  .bnr-emergency{ --bnr-bg:#A91A10; }
+  .bnr-inner{ display:flex; align-items:flex-start; gap:14px; padding-top:13px; padding-bottom:13px; }
+  .bnr-msg{ flex:1; min-width:0; overflow-wrap:anywhere; }
+  .bnr-tag{ display:inline-block; margin-right:12px; font-family:var(--mono); font-size:11.5px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; }
+  .bnr-head{ font-size:18px; font-weight:700; line-height:1.35; }
+  .bnr-body{ margin-top:4px; font-size:15.5px; line-height:1.5; white-space:pre-line; }
+  .bnr-link{ display:inline-block; padding:4px 0; font-size:15.5px; font-weight:700; text-decoration:underline; text-underline-offset:3px; }
+  .bnr-head + .bnr-link{ margin-left:12px; }
+  .bnr-close{ flex:none; width:44px; height:44px; margin:-9px -12px -9px 0; border:0; background:none; color:inherit; font-size:26px; line-height:1; cursor:pointer; }
+  .bnr a:focus-visible, .bnr-close:focus-visible{ outline-color:currentColor; }
+  @media (max-width:600px){
+    .bnr-tag{ display:block; margin-bottom:2px; }
+    .bnr-head{ font-size:17px; }
+    .bnr-head + .bnr-link{ display:block; margin-left:0; }
+  }
+  @media print{ .bnr-close{ display:none; } }
+
   /* ============ MAXQ SPACE DATA ============ */
   .maxq-block{ margin-top:30px; }
   .maxq-head{ display:flex; align-items:baseline; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:14px; }
