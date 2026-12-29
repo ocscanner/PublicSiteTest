@@ -170,7 +170,7 @@
     return out;
   }
   function card(p){
-    return '<a class="blog-card" href="post.html?p='+encodeURIComponent(p.slug)+'">'
+    return '<a class="blog-card" href="post?p='+encodeURIComponent(p.slug)+'">'
       + (p.tag ? '<span class="blog-tag">'+esc(p.tag)+'</span>' : '')
       + '<h3>'+esc(p.title)+'</h3>'
       + (p.date ? '<div class="blog-date">'+fmtDate(p.date)+'</div>' : '')
@@ -224,7 +224,7 @@
     });
   }
 
-  function href(p){ return 'post.html?p='+encodeURIComponent(p.slug); }
+  function href(p){ return 'post?p='+encodeURIComponent(p.slug); }
   function metaLine(p){
     return [p.date ? fmtDate(p.date) : '', p.mins ? p.mins+' min read' : ''].filter(Boolean).join(' · ');
   }
@@ -336,27 +336,9 @@
         var corr = document.getElementById('post-corrections');
         if(corr) corr.hidden = false;
 
-        // Structured data so search engines read this as a news article
-        try{
-          var page = 'https://ocscanner.media/post?p=' + encodeURIComponent(slug);
-          var ld = {
-            '@context':'https://schema.org', '@type':'NewsArticle',
-            headline: m.title || slug,
-            mainEntityOfPage: page,
-            datePublished: m.date || undefined,
-            dateModified: m.updated || m.date || undefined,
-            author: m.author ? { '@type':'Person', name: m.author } : { '@type':'Organization', name:'OC Scanner' },
-            publisher: { '@type':'NewsMediaOrganization', name:'OC Scanner', url:'https://ocscanner.media/' },
-            image: m.image ? [ /^https?:/.test(m.image) ? m.image : 'https://ocscanner.media/' + m.image.replace(/^\//,'') ] : [ 'https://ocscanner.media/og-image.png' ],
-            description: m.excerpt || undefined,
-            articleSection: m.tag || undefined
-          };
-          var tag = document.createElement('script');
-          tag.type = 'application/ld+json';
-          tag.textContent = JSON.stringify(ld);
-          document.head.appendChild(tag);
-        }catch(e){}
+        // The article schema for search engines is added on the server (functions/post.js).
       }).catch(function(){
+        if(postBody.hasAttribute('data-ready')) return;   // the server already put the story in the page
         if(titleEl) titleEl.textContent = 'Report not found';
         postBody.innerHTML = '<p>That report couldn’t be loaded. It may have been moved or unpublished.</p>' + BACK;
       });
