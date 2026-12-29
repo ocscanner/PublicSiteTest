@@ -108,28 +108,26 @@
 </div>
 
 <a id="top"></a>
-<!-- ===================== LIVE NOW (YouTube embed + worker auto-detect) ===================== -->
+<!-- ===================== LIVE COVERAGE ===================== -->
 <section class="block" id="live">
   <div class="wrap">
     <div class="block-head">
       <span class="eyebrow">Broadcast</span>
       <h2>OC Scanner Live</h2>
-      <p>When we go live, the stream runs here and on X at the same time.</p>
+      <p>Follow OC Scanner on X for live updates and coverage.</p>
     </div>
 
     <div class="live-stage">
-      <!-- OFF-AIR (default state) -->
+      <!-- LIVE DESK -->
       <div class="live-offair" id="live-offair">
-        <div class="live-badge off"><span class="live-dot"></span> Off air</div>
-        <h3>We're not streaming right now</h3>
-        <p>Follow on X to get pinged the moment we go live — breaking coverage and analysis in real time. Or subscribe on YouTube to catch the replays.</p>
+        <div class="live-badge off"><span class="live-dot"></span> Live desk</div>
+        <h3>Live coverage updates</h3>
+        <p>Follow on X to get pinged the moment we go live — breaking coverage and analysis in real time.</p>
         <div class="live-cta">
           <!-- EDIT-LINK: your X / Twitter profile -->
           <a class="btn btn-primary" href="https://x.com/OC_Scanner" target="_blank" rel="noopener">Follow on X for alerts</a>
-          <!-- EDIT-YT-URL: your YouTube channel URL -->
-          <a class="btn btn-ghost" href="https://youtube.com/@OC_Scanner" target="_blank" rel="noopener">Subscribe on YouTube <span class="soon-tag" style="margin-left:8px;padding:2px 7px;border-radius:3px;background:rgba(255,176,0,.14);color:var(--amber);font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;vertical-align:middle;">Coming soon</span></a>
         </div>
-        <!-- MaxQ Live filler: the iframe is only created when we are off air (see script below) -->
+        <!-- MaxQ Live filler: optional partner broadcast (see script below) -->
         <div class="maxq-meanwhile" id="maxq-offair" hidden>
           <div class="maxq-label">Meanwhile, in space</div>
           <div class="maxq-frame" data-maxq-slot="broadcast"></div>
@@ -137,21 +135,7 @@
         </div>
       </div>
 
-      <!-- LIVE (revealed by JS when you're broadcasting) -->
-      <div class="live-on" id="live-on" hidden>
-        <div class="live-player" id="live-player"></div>
-        <div class="live-meta">
-          <div class="live-badge on"><span class="live-dot"></span> Live now</div>
-          <!-- EDIT-LINK: your X / Twitter profile -->
-          <a class="live-x" href="https://x.com/OC_Scanner" target="_blank" rel="noopener">Also live on X →</a>
-        </div>
-        <!-- Launch-night mode (OCS_CONFIG.maxq.launchNightMode, default off) -->
-        <div class="maxq-meanwhile maxq-night" id="maxq-night" hidden>
-          <div class="maxq-label">Launch night · MaxQ Live</div>
-          <div class="maxq-frame" data-maxq-slot="broadcast"></div>
-          <div data-maxq-credit></div>
-        </div>
-      </div>
+
     </div>
   </div>
 </section>
@@ -204,39 +188,9 @@
 <script src="ticker.js?v=7" defer></script>
 <script>
 (function(){
-  var OC_LIVE     = false;             // <-- flip to true when you're broadcasting
-  var YT_CHANNEL  = 'EDIT-YT-CHANNEL'; // your YouTube channel ID (starts with UC…)
-  var YT_VIDEO_ID = '';                // optional: a specific video/stream ID (overrides channel)
-
-  var offair = document.getElementById('live-offair');
-  var onair  = document.getElementById('live-on');
-  var player = document.getElementById('live-player');
-  if(!offair || !onair || !player) return;
-
-  function embedUrl(){
-    if(YT_VIDEO_ID) return 'https://www.youtube.com/embed/' + YT_VIDEO_ID + '?autoplay=1&rel=0';
-    if(YT_CHANNEL && YT_CHANNEL.indexOf('EDIT') === -1)
-      return 'https://www.youtube.com/embed/live_stream?channel=' + YT_CHANNEL + '&autoplay=1';
-    return '';
-  }
-
-  if(OC_LIVE){
-    var url = embedUrl();
-    if(url){
-      player.innerHTML = '<iframe src="' + url + '" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen title="OC Scanner live stream"></iframe>';
-      onair.hidden = false;
-      offair.hidden = true;
-    }
-    // if OC_LIVE is true but the channel ID hasn't been set yet, the off-air card stays
-  }
-  // when OC_LIVE is false, the default off-air card stays as-is
-
-  // MaxQ: only when OUR stream is not on screen. While we're live nothing from MaxQ loads,
-  // unless launch-night mode is switched on in site-config.js.
-  if(window.OCS_MAXQ){
-    if(!offair.hidden) window.OCS_MAXQ.mountLive(document.getElementById('maxq-offair'));
-    else if(window.OCS_MAXQ.launchNightMode) window.OCS_MAXQ.mountLive(document.getElementById('maxq-night'));
-  }
+  // OC Scanner has no embedded stream. Preserve the optional MaxQ filler,
+  // independently of OC Scanner's live updates on X.
+  if(window.OCS_MAXQ) window.OCS_MAXQ.mountLive(document.getElementById('maxq-offair'));
 })();
 </script>
 </body>
