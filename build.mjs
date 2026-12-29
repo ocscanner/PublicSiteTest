@@ -11,7 +11,7 @@ const SITE = 'https://ocscanner.media';
 const OUT = 'dist';
 
 // Files and folders that stay in the repo but never go on the live site
-const SKIP = new Set(['.git', '.github', 'node_modules', OUT, 'functions', 'lib', 'tests', 'build.mjs',
+const SKIP = new Set(['.git', '.github', 'node_modules', OUT, 'functions', 'lib', 'tests', 'review-screenshots', 'build.mjs',
   'package.json', 'package-lock.json', 'README.md', 'wrangler.toml', '.gitignore', '.DS_Store']);
 
 rmSync(OUT, { recursive: true, force: true });
@@ -67,7 +67,7 @@ mkdirSync(join(OUT, 'posts'), { recursive: true });
 writeFileSync(join(OUT, 'posts', 'index.json'), JSON.stringify(posts));
 
 // ---- sitemap ----
-const pages = ['', 'news', 'live', 'elections', 'space', 'liveries', 'community', 'store', 'tips', 'donate', 'about', 'privacy'];
+const pages = ['', 'news', 'live', 'elections', 'space', 'liveries', 'community', 'store', 'tips', 'donate', 'about', 'privacy', 'links', 'media-kit'];
 // Dates have to be real or Google ignores them, so only the pages that list stories
 // get one: the newest story's. (functions/sitemap.xml.js adds Command Center dates.)
 const today = posts.reduce((d, p) => [d, p.date, p.updated].sort().pop(), '');
