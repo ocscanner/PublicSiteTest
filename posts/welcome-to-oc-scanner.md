@@ -59,7 +59,7 @@ The **Store** has OC Scanner tees, hoodies, stickers and more, through our shop 
 
 ## Send a tip
 
-Seeing something develop, or have footage? Email **[OCScannerNews@gmail.com](mailto:OCScannerNews@gmail.com)**. Photos, video, locations and times help us verify faster, and you can stay anonymous. Never put yourself in harm's way for a tip. OC Scanner isn't affiliated with any law enforcement, fire or government agency; in an emergency, call 911.
+Seeing something develop, or have footage? Email **[tips@ocscanner.media](mailto:tips@ocscanner.media)**. Photos, video, locations and times help us verify faster, and you can stay anonymous. Never put yourself in harm's way for a tip. OC Scanner isn't affiliated with any law enforcement, fire or government agency; in an emergency, call 911.
 
 ## How we report
 
