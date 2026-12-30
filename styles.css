@@ -840,6 +840,15 @@
   .tk-rotate.tk-compact .tk-text{ order:0; flex:1 1 auto; flex-basis:auto; min-width:0; display:block; font-size:13.5px;
     white-space:nowrap; overflow:hidden; text-overflow:ellipsis; -webkit-line-clamp:unset; }
   .tk-rotate.tk-compact .tk-meta, .tk-rotate.tk-compact .tk-new, .tk-rotate.tk-compact .tk-count{ display:none; }
+  /* Correction notes stay with the edited line, not in the separate metadata
+     that disappears in compact mode. Uncorrected lines retain their layout. */
+  .tk-correction{ font-family:var(--body); font-size:12px; font-weight:600; color:var(--ink); }
+  .tk-pins .tk-corrected{ flex-wrap:wrap; white-space:normal; row-gap:3px; }
+  .tk-pins .tk-corrected .tk-correction, .tk-rotate .tk-corrected .tk-correction{
+    flex-basis:100%; overflow-wrap:anywhere;
+  }
+  .tk-rotate .tk-corrected .tk-correction{ order:4; }
+  .tk-rotate.tk-compact .tk-corrected{ flex-wrap:wrap; }
   .tk-rotate.tk-compact .tk-label{ padding:0 10px; font-size:9.5px; }
   @media (max-width:600px){ html{ scroll-padding-top:116px; } }
 

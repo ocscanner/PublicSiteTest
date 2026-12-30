@@ -93,6 +93,8 @@
     }).then(function (d) {
       if (!d || !('banner' in d) || !Array.isArray(d.ticker)) throw new Error('breaking: unexpected answer');
       goodAt = Date.now();
+      // Keep optional correctionNote and correctedAt on the original line so both
+      // new and old API answers work without creating a separate ticker item.
       apply({ banner: d.banner, ticker: d.ticker });
     }).catch(function () {
       if (goodAt && Date.now() - goodAt > KEEP_MS) { goodAt = 0; apply({ banner: null, ticker: [] }); }

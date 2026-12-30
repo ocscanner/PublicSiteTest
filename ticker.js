@@ -376,6 +376,10 @@
     if (it.isNew) a.appendChild(el('span', 'tk-new', 'New'));
     a.appendChild(el('span', 'tk-text', it.text));
     if (it.meta) a.appendChild(el('span', 'tk-meta', it.meta));
+    if (it.correctionNote) {
+      a.classList.add('tk-corrected');
+      a.appendChild(el('span', 'tk-correction', 'Corrected: ' + it.correctionNote));
+    }
     return a;
   }
   function currentMode() {
@@ -487,7 +491,9 @@
     var staff = lines.map(function (l) {
       return {
         kind: l.alert ? 'alert' : 'ocs', tag: l.alert ? 'Breaking' : 'OC Scanner', text: l.text, meta: '',
-        href: l.url || '', ext: /^https:/i.test(l.url || ''), alert: l.alert
+        href: l.url || '', ext: /^https:/i.test(l.url || ''), alert: l.alert,
+        correctionNote: typeof l.correctionNote === 'string' ? l.correctionNote.trim().slice(0, 200) : '',
+        correctedAt: typeof l.correctedAt === 'string' ? l.correctedAt : null
       };
     });
     var hot = staff.filter(function (i) { return i.alert; });
