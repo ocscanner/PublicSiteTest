@@ -1,5 +1,8 @@
 # Elections page
 
+**Frozen after the 2026 election.** The results service has stopped updating, so the page shows saved results and says
+so. `board.js`, `board.css` and `broadcast.html` match IntelHQ's `elections/` folder; leave both alone until 2028.
+
 `elections.html` shows the live 2026 midterm results board in read-only mode. Vote counts and
 race calls come from the `oc-election-wire` Cloudflare Worker, the same service the IntelHQ board
 uses, so calls made at the IntelHQ desk appear here within about a minute.

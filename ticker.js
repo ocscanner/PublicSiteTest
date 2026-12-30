@@ -7,6 +7,8 @@
    switched on in site-config.js (tickerNews), e.g. KTLA → Fox News.
    A missing source is simply skipped. An active NWS *warning* for
    Orange County is pinned at the front and the label turns to ALERT.
+   Lines staff add in the Command Center (Breaking news) come from
+   breaking.js: normal ones join the rotation, breaking ones are pinned.
 
    Sources (each cached in the visitor's browser, so moving between
    pages doesn't refetch):
@@ -357,7 +359,7 @@
   }
 
   /* ---------- render ---------- */
-  var state = { data: null, sig: '', paused: false, idx: 0, timer: null, mode: '', compact: false };
+  var state = { base: null, data: null, sig: '', paused: false, idx: 0, timer: null, mode: '', compact: false };
 
   function el(tag, cls, text) {
     var e = document.createElement(tag);
@@ -366,10 +368,10 @@
     return e;
   }
   function itemNode(it, hidden) {
-    var a = el('a', 'tk-item tk-' + it.kind);
-    a.href = it.href;
+    var a = el(it.href ? 'a' : 'span', 'tk-item tk-' + it.kind);
+    if (it.href) a.href = it.href;
     if (it.ext) { a.target = '_blank'; a.rel = 'noopener'; }
-    if (hidden) { a.setAttribute('aria-hidden', 'true'); a.tabIndex = -1; }
+    if (hidden) { a.setAttribute('aria-hidden', 'true'); if (it.href) a.tabIndex = -1; }
     a.appendChild(el('span', 'tk-tag', it.tag));
     if (it.isNew) a.appendChild(el('span', 'tk-new', 'New'));
     a.appendChild(el('span', 'tk-text', it.text));
@@ -411,14 +413,16 @@
     var list = d.items;
     if (state.mode === 'rotate' && d.pins.length) {
       list = [];
-      var n = Math.max(d.items.length, 1);
+      var n = Math.max(d.items.length, d.pins.length);
       for (var k = 0; k < n; k++) {
         list.push(d.pins[k % d.pins.length]);
         if (d.items[k]) list.push(d.items[k]);
       }
     }
 
-    // pinned NWS warnings (crawl mode)
+    if (state.mode === 'crawl') list = d.pins.slice(2).concat(d.items);   // only two pins fit
+
+    // pinned warnings and breaking lines (crawl mode)
     if (state.mode === 'crawl' && d.pins.length) {
       var pin = el('div', 'tk-pins');
       d.pins.slice(0, 2).forEach(function (p) { pin.appendChild(itemNode(p)); });
@@ -431,8 +435,8 @@
     if (list.length) {
       if (state.mode === 'crawl') {
         var track = el('div', 'tk-track');
-        d.items.forEach(function (it) { track.appendChild(itemNode(it)); });
-        d.items.forEach(function (it) { track.appendChild(itemNode(it, true)); });
+        list.forEach(function (it) { track.appendChild(itemNode(it)); });
+        list.forEach(function (it) { track.appendChild(itemNode(it, true)); });
         wrap.appendChild(track);
         // set the speed once laid out (a timer, since background tabs skip animation frames)
         setTimeout(function () {
@@ -476,7 +480,32 @@
     }
   }
 
-  function update(data) {
+  /* Staff lines from breaking.js, mixed in on every repaint. */
+  function withStaff(base) {
+    var lines = (window.OCSBreaking && window.OCSBreaking.lines()) || [];
+    if (!lines.length) return base;
+    var staff = lines.map(function (l) {
+      return {
+        kind: l.alert ? 'alert' : 'ocs', tag: l.alert ? 'Breaking' : 'OC Scanner', text: l.text, meta: '',
+        href: l.url || '', ext: /^https:/i.test(l.url || ''), alert: l.alert
+      };
+    });
+    var hot = staff.filter(function (i) { return i.alert; });
+    var calm = staff.filter(function (i) { return !i.alert; });
+    // Two pins fit: one of ours, then an NWS warning if there is one. The rest lead the crawl.
+    var pins = hot.slice(0, 1).concat(base.pins, hot.slice(1));
+    var items = [];
+    base.items.forEach(function (it, i) {
+      if (i % 2 === 0 && calm.length) items.push(calm.shift());
+      items.push(it);
+    });
+    return { pins: pins, items: items.concat(calm), now: base.now };
+  }
+
+  function update(base) {
+    if (base) state.base = base;
+    if (!state.base) return;
+    var data = withStaff(state.base);
     var sig = JSON.stringify(data);
     if (sig === state.sig) return;
     state.sig = sig;
@@ -491,6 +520,7 @@
     update(d);
     first.full.then(update);
   });
+  if (window.OCSBreaking) window.OCSBreaking.onChange(function () { update(); });
 
   setInterval(function () {
     if (document.hidden) return;

@@ -18,6 +18,7 @@ test('public story and preview agree on the published revision in workerd', asyn
   const worker = `
     import { onRequestGet as story } from './functions/story.json.js';
     import { onRequestGet as post } from './functions/post.js';
+    import { onRequestGet as feed } from './functions/feed.xml.js';
     import { toListEntry } from './lib/cms.js';
 
     let variant = 'original';
@@ -32,6 +33,10 @@ test('public story and preview agree on the published revision in workerd', asyn
       const u = new URL(url);
       if (!['admin.ocscanner.media', 'staging-admin.ocscanner.media'].includes(u.hostname))
         throw Error('Unexpected fixture origin');
+      if (u.pathname === '/api/v1/articles') return Response.json({
+        items: [{ slug: longSlug, headline: 'Fixture & friends', publishedAt: '2026-12-18T12:00:00Z', publicationProof: proof }],
+        pagination: { totalPages: 1 },
+      });
       const slug = u.pathname.split('/').pop();
       if (slug !== longSlug && slug !== maxSlug) return new Response(null, {status: 404});
       return Response.json({ article: {
@@ -58,13 +63,13 @@ test('public story and preview agree on the published revision in workerd', asyn
       const context = { request, env, next: () => new Response(html, {
         headers: { 'Content-Type': 'text/html; charset=utf-8' }
       }) };
-      return url.pathname === '/story.json' ? story(context) : post(context);
+      return url.pathname === '/story.json' ? story(context) : url.pathname === '/feed.xml' ? feed(context) : post(context);
     } };
   `;
   const mf = new Miniflare({
     modules: [
       { type:'ESModule', path:'test-worker.js', contents:worker },
-      ...['functions/post.js', 'functions/story.json.js', 'lib/cms.js']
+      ...['functions/post.js', 'functions/story.json.js', 'functions/feed.xml.js', 'lib/cms.js', 'lib/seo.js', 'lib/news.js']
         .map(path => ({ type:'ESModule', path, contents:read(path) })),
     ],
     compatibilityDate:'2025-11-25',
@@ -88,6 +93,13 @@ test('public story and preview agree on the published revision in workerd', asyn
     assert.deepEqual(canonical(previewPage), [preview + '/post?p=' + slug]);
     assert.match(previewPage, /Fixture &amp; friends/);
     assert.match(previewPage, /content="Fixture excerpt"/);
+    assert.match(previewPage, /<p>First body<\/p>/);
+    assert.match(previewPage, /id="post-body"[^>]*data-ready/);
+    const schema = JSON.parse(previewPage.match(/<script type="application\/ld\+json" id="story-schema">([\s\S]*?)<\/script>/)[1]);
+    assert.equal(schema['@type'], 'NewsArticle');
+    assert.equal(schema.headline, 'Fixture & friends');
+    assert.ok(!JSON.stringify(schema).includes(proof));
+    assert.ok(!JSON.stringify(schema).includes('publicationProof'));
     assert.match(previewPage, /og:url" content="[^"]+&(?:amp;)?v=updated"/);
   }
 
@@ -102,6 +114,11 @@ test('public story and preview agree on the published revision in workerd', asyn
   assert.equal(corrected.publicationProof, changedProof);
   assert.notDeepEqual(marker(original), [corrected.publicationProof]);
   assert.deepEqual(marker(await html(preview, longSlug)), [changedProof]);
+  assert.match(await html(preview, longSlug), /<p>Updated body<\/p>/);
+  const rss = await (await mf.dispatchFetch(preview + '/feed.xml')).text();
+  assert.match(rss, /Fixture &amp; friends/);
+  assert.ok(!rss.includes(proof));
+  assert.ok(!rss.includes('publicationProof'));
 
   const { list, staticHits: before } = await fixture('invalid');
   assert.equal(Object.hasOwn(list, 'publicationProof'), false);
@@ -115,4 +132,5 @@ test('public story and preview agree on the published revision in workerd', asyn
   assert.match(legacy, /Legacy story/);
   assert.deepEqual(marker(legacy), []);
   assert.deepEqual(marker(await html(preview, 'missing')), []);
+  assert.equal((await mf.dispatchFetch(preview + '/post?p=missing')).status, 404);
 });

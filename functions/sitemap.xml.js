@@ -12,6 +12,13 @@ export async function onRequestGet({ request, env, next }) {
   let stories;
   try { stories = await cmsList(api); } catch (e) { return built; }
 
+  // The homepage and News change when a story does.
+  const newest = stories.reduce((d, p) => [d, p.date, p.updated].sort().pop(), '');
+  for (const loc of [`${SITE}/`, `${SITE}/news`]) {
+    xml = xml.replace(new RegExp(`<loc>${loc}</loc>(?:<lastmod>([^<]*)</lastmod>)?`),
+      (m, built) => { const mod = [built || '', newest].sort().pop(); return `<loc>${loc}</loc>${mod ? `<lastmod>${mod}</lastmod>` : ''}`; });
+  }
+
   const urls = [];
   for (const p of stories) {
     const loc = `${SITE}/post?p=${encodeURIComponent(p.slug)}`;
