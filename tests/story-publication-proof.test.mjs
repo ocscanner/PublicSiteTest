@@ -5,7 +5,12 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import test from 'node:test';
 
-const { Miniflare } = createRequire(import.meta.url)('miniflare');
+const require = createRequire(import.meta.url);
+let miniflarePath;
+try { miniflarePath = require.resolve('miniflare'); } catch (error) {
+  if (error.code !== 'MODULE_NOT_FOUND') throw error;
+}
+const Miniflare = miniflarePath ? require(miniflarePath).Miniflare : null;
 const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const preview = 'https://story-proof.ocscanner-media.pages.dev';
 const production = 'https://ocscanner.media';
@@ -14,7 +19,9 @@ const maxSlug = 's'.repeat(180);
 const proof = 'a'.repeat(64);
 const changedProof = 'b'.repeat(64);
 
-test('public story and preview agree on the published revision in workerd', async (t) => {
+test('public story and preview agree on the published revision in workerd', {
+  skip: !Miniflare && 'Install miniflare@4.20251125.0 outside this checkout and set NODE_PATH to run this integration.',
+}, async (t) => {
   const worker = `
     import { onRequestGet as story } from './functions/story.json.js';
     import { onRequestGet as post } from './functions/post.js';
