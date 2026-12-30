@@ -5,7 +5,7 @@
 // For search engines it also adds the article schema, and writes the headline, byline
 // and (Command Center stories) the full text into the page. blog.js then draws the
 // story as before. An address with no story answers 404, so it isn't indexed.
-import { apiOriginFor, cmsStory, SITE } from '../lib/cms.js';
+import { apiOriginFor, cmsStory, CMS, SITE } from '../lib/cms.js';
 import { cleanStoryHtml, esc, imageUrl, isoDate, jsonLd, newsArticle } from '../lib/seo.js';
 
 function parseFM(text) {
@@ -66,11 +66,19 @@ function noStory(page, status) {
   return rewriter.transform(new Response(page.body, { status, headers: page.headers }));
 }
 
+// Only the explicitly selected Pages preview may emit its own canonical.
+function canonicalOrigin(requestUrl, env, api) {
+  const request = new URL(requestUrl);
+  if (api === CMS.staging && request.protocol === 'https:' && !request.port &&
+      /^[a-z0-9-]+\.ocscanner-media\.pages\.dev$/.test(request.hostname) &&
+      env.CMS_STAGING_CANONICAL_ORIGIN === request.origin) return request.origin;
+  return SITE;
+}
+
 export async function onRequestGet(context) {
   const { request, env, next } = context;
   const page = await next();                                   // the normal post.html
   const slug = new URL(request.url).searchParams.get('p') || '';
-  if (!/^[A-Za-z0-9._-]{1,120}$/.test(slug) || slug.startsWith('_')) return page;
 
   let title, desc, image, story;
   const api = apiOriginFor(request.url, env);
@@ -83,6 +91,7 @@ export async function onRequestGet(context) {
     image = cc.image || `${SITE}/og-image.png`;
     story = cc;
   } else {
+    if (!/^[A-Za-z0-9._-]{1,120}$/.test(slug) || slug.startsWith('_')) return page;
     let file;
     try {
       const res = await env.ASSETS.fetch(new Request(`${new URL(request.url).origin}/posts/${slug}.md`));
@@ -96,7 +105,8 @@ export async function onRequestGet(context) {
     image = imageUrl(m.image) || `${SITE}/og-image.png`;
     story = { title: m.title || slug, date: m.date, updated: m.updated, tag: m.tag, author: m.author };
   }
-  const url = `${SITE}/post?p=${encodeURIComponent(slug)}`;
+  const origin = cc ? canonicalOrigin(request.url, env, api) : SITE;
+  const url = `${origin}/post?p=${encodeURIComponent(slug)}`;
   // Optional update tag (?v=…): kept in og:url so X treats an updated story's link as new and re-reads the card.
   const v = (new URL(request.url).searchParams.get('v') || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 24);
   const shareUrl = v ? `${url}&v=${v}` : url;
@@ -128,6 +138,10 @@ export async function onRequestGet(context) {
     rewriter
       .on('meta[property="og:image:width"]', size ? new SetAttr('content', String(story.imageWidth)) : new Remove())
       .on('meta[property="og:image:height"]', size ? new SetAttr('content', String(story.imageHeight)) : new Remove());
+  }
+
+  if (cc?.publicationProof) {
+    rewriter.on('head', new AppendHtml(`<meta name="ocs-publication-proof" content="${cc.publicationProof}">`));
   }
 
   return rewriter
